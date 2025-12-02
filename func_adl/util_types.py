@@ -8,8 +8,11 @@ if sys.version_info >= (3, 8):
 else:  # pragma: no cover
     # TODO: Remove this when we drop support for 3.7
     def get_args(tp):
-        "Return arguments - this is done very simply and will fail ugly"
-        return getattr(tp, "__args__", ())
+        """Return arguments - this is done very simply and will fail ugly"""
+        """TODO: Implement this function"""
+        if hasattr(tp, '__args__') and tp.__args__ is not None:
+            return tp.__args__
+        return ()
 
     def get_origin(tp):
         "Return the origin - this is done very simply and will fail ugly"
@@ -109,7 +112,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
             raise TypeError(f"Looked for generic parameters in {str(t)}") from e
 
     for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
+        pass
     return d
 
 
@@ -145,9 +148,8 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
     return t
 
 
-def resolve_type_vars(
-    parameterized_type: Type, context_type: Type, at_class: Optional[Type] = None
-) -> Optional[Type]:
+def resolve_type_vars(parameterized_type: Type, context_type: Type,
+    at_class: Optional[Type]=None) ->Optional[Type]:
     """Given an object definition in context_type, return a a resolved set of types based
     on parameterized type. If `parameterized_type` references unknown `TypeVars`, then return
     `None`.
@@ -164,11 +166,13 @@ def resolve_type_vars(
     Returns:
         Optional[Type]: [description]
     """
-    try:
-        s = build_type_dict_from_type(context_type, at_class)
-    except TypeError:
-        s = {}
-    return _resolve_type(parameterized_type, s)  # type: ignore
+    # Build the type variable mapping from the context type
+    type_dict = build_type_dict_from_type(context_type, at_class)
+    
+    # Resolve the parameterized type using the mapping
+    resolved_type = _resolve_type(parameterized_type, type_dict)
+    
+    return resolved_type
 
 
 def get_class_name(t: Type) -> str:
