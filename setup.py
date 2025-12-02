@@ -19,7 +19,6 @@ def _guard_python_version(max_python):
         return
 
     current_python = version_module.parse(".".join(map(str, sys.version_info[:3])))
-    max_python = version_module.parse(max_python)
 
     if not current_python < max_python:
         raise RuntimeError(
