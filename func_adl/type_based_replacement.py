@@ -71,12 +71,9 @@ _load_default_global_functions()
 V = TypeVar("V")
 
 
-def register_func_adl_function(
-    function: Callable,
-    processor_function: Optional[
-        Callable[[ObjectStream[V], ast.Call], Tuple[ObjectStream[V], ast.AST]]
-    ],
-) -> None:
+def register_func_adl_function(function: Callable, processor_function:
+    Optional[Callable[[ObjectStream[V], ast.Call], Tuple[ObjectStream[V],
+    ast.AST]]]) ->None:
     """Register a new function for use inside a func_adl expression.
 
     * A function registered will have its arguments filled in - defaults,
@@ -90,8 +87,9 @@ def register_func_adl_function(
             Tuple[ObjectStream[T], ast.AST]]):
             The processor function that can modify the stream, etc.
     """
-    info = _FuncAdlFunction(function.__name__, function, processor_function)  # type: ignore
-    _global_functions[info.name] = info
+    global _global_functions
+    name = function.__name__
+    _global_functions[name] = _FuncAdlFunction(name, function, processor_function)
 
 
 W = TypeVar("W")
