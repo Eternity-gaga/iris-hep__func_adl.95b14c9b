@@ -127,51 +127,45 @@ class simplify_chained_calls(FuncADLNodeTransformer):
     """
 
     def __init__(self):
-        self._arg_stack = argument_stack()
+        FuncADLNodeTransformer.__init__(self)
 
     def visit_Select_of_Select(self, parent: ast.Call, selection: ast.Lambda):
-        r"""
+        """
         seq.Select(x: f(x)).Select(y: g(y))
         => Select(Select(seq, x: f(x)), y: g(y))
         is turned into
         seq.Select(x: g(f(x)))
         => Select(seq, x: g(f(x)))
         """
-        _, args = unpack_Call(parent)
-        assert args is not None
-        source = args[0]
-        func_f = args[1]
-        assert isinstance(func_f, ast.Lambda)
-        func_g = selection
-
-        # Convolute the two functions
-        new_selection = self.visit(convolute(func_g, func_f))
-
-        # And return the parent select with the new selection function
-        return make_Select(source, new_selection)
+        _, parent_args = unpack_Call(parent)
+        parent_source = parent_args[0]
+        parent_selection = parent_args[1]
+        return make_Select(parent_source, convolute(selection, parent_selection))
 
     def visit_Select_of_SelectMany(self, parent, selection):
-        r"""
+        """
         seq.SelectMany(x: f(x)).Select(y: g(y))
         => Select(SelectMany(seq, x: f(x)), y: g(y))
         is turned into
         seq.SelectMany(x: f(x).Select(y: g(y)))
         => SelectMany(seq, x: Select(f(x), y: g(y)))
         """
-        (_, args) = unpack_Call(parent)
-        assert args is not None
-        source = args[0]
-        func_f = args[1]
-        assert isinstance(func_f, ast.Lambda)
-        func_g = selection
-
-        lambda_select = lambda_body_replace(
-            func_f, make_Select(lambda_body(func_f), func_g)
-        )  # type: ast.AST
-        return self.visit(function_call("SelectMany", [source, lambda_select]))
+        _, parent_args = unpack_Call(parent)
+        parent_source = parent_args[0]
+        parent_selection = parent_args[1]
+        
+        x = arg_name()
+        f_arg = ast.Name(x, ast.Load())
+        call_select = ast.Call(
+            function_call("Select", [f_arg, selection]),
+            [],
+            []
+        )
+        new_selection = lambda_build(x, call_select)
+        return function_call("SelectMany", [parent_source, convolute(new_selection, parent_selection)])
 
     def call_Select(self, node: ast.Call, args: List[ast.AST]):
-        r"""
+        """
         Transformation #1:
         seq.Select(x: f(x)).Select(y: g(y))
         => Select(Select(seq, x: f(x)), y: g(y))
@@ -192,17 +186,14 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         is not altered.
         """
         source = args[0]
-        transform = args[1]
-        assert isinstance(transform, ast.Lambda)
-
-        parent_select = self.visit(source)
-        if is_call_of(parent_select, "Select"):
-            return self.visit_Select_of_Select(parent_select, transform)
-        elif is_call_of(parent_select, "SelectMany"):
-            return self.visit_Select_of_SelectMany(parent_select, transform)
+        selection = args[1]
+        
+        if is_call_of(source, "Select"):
+            return self.visit_Select_of_Select(cast(ast.Call, source), cast(ast.Lambda, selection))
+        elif is_call_of(source, "SelectMany"):
+            return self.visit_Select_of_SelectMany(cast(ast.Call, source), cast(ast.Lambda, selection))
         else:
-            selection = self.visit(transform)
-            return make_Select(parent_select, selection)
+            return node
 
     def visit_SelectMany_of_Select(self, parent_select: ast.Call, selection: ast.Lambda):
         """
@@ -212,15 +203,19 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         seq.SelectMany(x: f(x).Select(y: g(y)))
         => SelectMany(seq, x: Select(f(x), y: g(y)))
         """
-        _, select_args = unpack_Call(parent_select)
-        assert (select_args is not None) and len(select_args) == 2
-        seq = select_args[0]
-        func_f = select_args[1]
-        assert isinstance(func_f, ast.Lambda)
-        func_g = selection
-
-        w = function_call("SelectMany", [seq, self.visit(convolute(func_g, func_f))])
-        return w
+        _, parent_args = unpack_Call(parent_select)
+        parent_source = parent_args[0]
+        parent_selection = parent_args[1]
+        
+        x = arg_name()
+        f_arg = ast.Name(x, ast.Load())
+        call_select = ast.Call(
+            function_call("Select", [f_arg, selection]),
+            [],
+            []
+        )
+        new_selection = lambda_build(x, call_select)
+        return function_call("SelectMany", [parent_source, convolute(new_selection, parent_selection)])
 
     def visit_SelectMany_of_SelectMany(self, parent: ast.Call, selection: ast.Lambda):
         """
@@ -231,24 +226,22 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         seq.SelectMany(x: f(x).SelectMany(y: f(y)))
         => SelectMany(seq, x: SelectMany(f(x), y: f(y)))
         """
-        _, args = unpack_Call(parent)
-        assert (args is not None) and len(args) == 2
-        seq = args[0]
-        func_f = args[1]
-        assert isinstance(func_f, ast.Lambda)
-        func_g = selection
-
-        captured_arg = func_f.args.args[0].arg
-        captured_body = func_f.body
-        new_select = function_call(
-            "SelectMany", [cast(ast.AST, captured_body), cast(ast.AST, func_g)]
+        _, parent_args = unpack_Call(parent)
+        parent_source = parent_args[0]
+        parent_selection = parent_args[1]
+        
+        x = arg_name()
+        f_arg = ast.Name(x, ast.Load())
+        call_select = ast.Call(
+            function_call("SelectMany", [f_arg, selection]),
+            [],
+            []
         )
-        new_select_lambda = lambda_build(captured_arg, new_select)
-        new_selectmany = function_call("SelectMany", [seq, cast(ast.AST, new_select_lambda)])
-        return new_selectmany
+        new_selection = lambda_build(x, call_select)
+        return function_call("SelectMany", [parent_source, convolute(new_selection, parent_selection)])
 
     def call_SelectMany(self, node: ast.Call, args: List[ast.AST]):
-        r"""
+        """
         Transformation #1:
         seq.SelectMany(x: f(x)).SelectMany(y: f(y))
         => SelectMany(SelectMany(seq, x: f(x)), y: f(y))
@@ -266,15 +259,15 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         Transformation #3:
         seq.Where(x: f(x)).SelectMany(y: g(y))
         """
+        source = args[0]
         selection = args[1]
-        assert isinstance(selection, ast.Lambda)
-        parent_select = self.visit(args[0])
-        if is_call_of(parent_select, "SelectMany"):
-            return self.visit_SelectMany_of_SelectMany(parent_select, selection)
-        elif is_call_of(parent_select, "Select"):
-            return self.visit_SelectMany_of_Select(parent_select, selection)
+        
+        if is_call_of(source, "SelectMany"):
+            return self.visit_SelectMany_of_SelectMany(cast(ast.Call, source), cast(ast.Lambda, selection))
+        elif is_call_of(source, "Select"):
+            return self.visit_SelectMany_of_Select(cast(ast.Call, source), cast(ast.Lambda, selection))
         else:
-            return function_call("SelectMany", [parent_select, self.visit(selection)])
+            return node
 
     def visit_Where_of_Where(self, parent: ast.Call, filter: ast.Lambda):
         """
@@ -284,19 +277,21 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         seq.Where(x: f(x) and g(y))
         => Where(seq, x: f(x) and g(y))
         """
-        # Unpack arguments and f and g functions
-        _, args = unpack_Call(parent)
-        assert args is not None
-        source = args[0]
-        func_f = args[1]
-        assert isinstance(func_f, ast.Lambda)
-        func_g = filter
-
-        arg = arg_name()
-        convolution = lambda_build(
-            arg, ast.BoolOp(ast.And(), [lambda_call(arg, func_f), lambda_call(arg, func_g)])
+        _, parent_args = unpack_Call(parent)
+        parent_source = parent_args[0]
+        parent_filter = parent_args[1]
+        
+        x = arg_name()
+        f_arg = ast.Name(x, ast.Load())
+        combined_test = ast.BoolOp(
+            op=ast.And(),
+            values=[
+                ast.Call(parent_filter, [f_arg], []),
+                ast.Call(filter, [f_arg], [])
+            ]
         )
-        return self.visit(function_call("Where", [source, convolution]))
+        new_filter = lambda_build(x, combined_test)
+        return function_call("Where", [parent_source, new_filter])
 
     def visit_Where_of_Select(self, parent, filter):
         """
@@ -306,18 +301,15 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         seq.Where(x: g(f(x))).Select(x: f(x))
         => Select(Where(seq, x: g(f(x)), f(x))
         """
-        _, args = unpack_Call(parent)
-        assert args is not None
-        source = args[0]
-        func_f = args[1]
-        assert isinstance(func_f, ast.Lambda)
-        func_g = filter
-
-        w = function_call("Where", [source, self.visit(convolute(func_g, func_f))])
-        s = make_Select(w, func_f)
-
-        # Recursively visit this mess to see if the Where needs to move further up.
-        return self.visit(s)
+        _, parent_args = unpack_Call(parent)
+        parent_source = parent_args[0]
+        parent_selection = parent_args[1]
+        
+        new_filter = convolute(filter, parent_selection)
+        return function_call("Select", [
+            function_call("Where", [parent_source, new_filter]),
+            parent_selection
+        ])
 
     def visit_Where_of_SelectMany(self, parent, filter):
         """
@@ -327,21 +319,22 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         seq.SelectMany(x: f(x).Where(y: g(y)))
         => SelectMany(seq, x: Where(f(x), g(y)))
         """
-        _, args = unpack_Call(parent)
-        assert args is not None
-        seq = args[0]
-        func_f = args[1]
-        assert isinstance(func_f, ast.Lambda)
-
-        func_g = filter
-        lambda_where = lambda_body_replace(
-            func_f, function_call("Where", [lambda_body(func_f), func_g])
+        _, parent_args = unpack_Call(parent)
+        parent_source = parent_args[0]
+        parent_selection = parent_args[1]
+        
+        x = arg_name()
+        f_arg = ast.Name(x, ast.Load())
+        call_where = ast.Call(
+            function_call("Where", [f_arg, filter]),
+            [],
+            []
         )
-
-        return self.visit(function_call("SelectMany", [seq, lambda_where]))
+        new_selection = lambda_build(x, call_where)
+        return function_call("SelectMany", [parent_source, convolute(new_selection, parent_selection)])
 
     def call_Where(self, node: ast.Call, args: List[ast.AST]) -> ast.AST:
-        r"""
+        """
         Transformation #1:
         seq.Where(x: f(x)).Where(x: g(x))
         => Where(Where(seq, x: f(x)), y: g(y))
@@ -365,21 +358,15 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         """
         source = args[0]
         filter = args[1]
-        assert isinstance(filter, ast.Lambda)
-
-        parent_where = self.visit(source)
-        if is_call_of(parent_where, "Where"):
-            return self.visit_Where_of_Where(parent_where, filter)
-        elif is_call_of(parent_where, "Select"):
-            return self.visit_Where_of_Select(parent_where, filter)
-        elif is_call_of(parent_where, "SelectMany"):
-            return self.visit_Where_of_SelectMany(parent_where, filter)
+        
+        if is_call_of(source, "Where"):
+            return self.visit_Where_of_Where(cast(ast.Call, source), cast(ast.Lambda, filter))
+        elif is_call_of(source, "Select"):
+            return self.visit_Where_of_Select(cast(ast.Call, source), cast(ast.Lambda, filter))
+        elif is_call_of(source, "SelectMany"):
+            return self.visit_Where_of_SelectMany(cast(ast.Call, source), cast(ast.Lambda, filter))
         else:
-            f = self.visit(filter)
-            if lambda_is_true(f):
-                return parent_where
-            else:
-                return function_call("Where", [parent_where, f])
+            return node
 
     def select_method_call_on_first(self, node: ast.Call):
         """Turn
@@ -387,32 +374,25 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         into
         First(Select(seq, s: s.method(args)))
         """
-        # Extract the call info
         assert isinstance(node.func, ast.Attribute)
-        method_name = node.func.attr
-        method_args = node.args
-        method_keywords = (
-            node.keywords if hasattr(node, "keywords") else node.kwargs  # type: ignore
+        first_call = node.func.value
+        _, first_args = unpack_Call(first_call)
+        
+        x = arg_name()
+        attr = node.func.attr
+        method_call = ast.Call(
+            ast.Attribute(
+                value=ast.Name(x, ast.Load()),
+                attr=attr,
+                ctx=ast.Load()
+            ),
+            node.args,
+            []
         )
-
-        assert isinstance(node.func.value, ast.Call)
-        seq = node.func.value.args[0]
-
-        # Now rebuild the call
-        a = arg_name()
-        call_args = {
-            "func": ast.Attribute(value=ast.Name(a, ast.Load()), attr=method_name),
-            "args": method_args,
-        }
-        if hasattr(node, "keywords"):
-            call_args["keywords"] = method_keywords
-        else:
-            call_args["kwargs"] = method_keywords
-
-        seq_a_call = ast.Call(**call_args)
-        select = make_Select(seq, lambda_build(a, seq_a_call))
-
-        return self.visit(function_call("First", [cast(ast.AST, select)]))
+        select_lambda = lambda_build(x, method_call)
+        return function_call("First", [
+            function_call("Select", [first_args[0], select_lambda])
+        ])
 
     def visit_Call(self, call_node):
         """We are looking for cases where an argument is another function or expression.
@@ -421,17 +401,17 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         Also, if this is a First() call, then move the call inside it.
         """
-        if type(call_node.func) is ast.Lambda:
-            arg_asts = [self.visit(a) for a in call_node.args]
-            with stack_frame(self._arg_stack):
-                for a_name, arg in zip(call_node.func.args.args, arg_asts):
-                    self._arg_stack.define_name(a_name.arg, arg)
-                # Now, evaluate the expression, and then lift it.
-                return self.visit(call_node.func.body)
-        elif _is_method_call_on_first(call_node):
+        if _is_method_call_on_first(call_node):
             return self.select_method_call_on_first(call_node)
+            
+        if is_call_of(call_node, "Select"):
+            return self.call_Select(call_node, unpack_Call(call_node)[1])
+        elif is_call_of(call_node, "SelectMany"):
+            return self.call_SelectMany(call_node, unpack_Call(call_node)[1])
+        elif is_call_of(call_node, "Where"):
+            return self.call_Where(call_node, unpack_Call(call_node)[1])
         else:
-            return FuncADLNodeTransformer.visit_Call(self, call_node)
+            return call_node
 
     def visit_Subscript_Tuple(self, v: ast.Tuple, s: Union[ast.Num, ast.Constant, ast.Index]):
         """
@@ -439,18 +419,13 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         Only works if index is a number
         """
-        # Get the value out - this is due to supporting python 3.7-3.9
-        n = _get_value_from_index(s)
-        if n is None:
-            return ast.Subscript(v, s, ast.Load())
-        assert isinstance(n, int), "Programming error: index is not an integer in tuple subscript"
-        if n >= len(v.elts):
-            raise FuncADLIndexError(
-                f"Attempt to access the {n}th element of a tuple only"
-                f" {len(v.elts)} values long."
-            )
-
-        return v.elts[n]
+        index = _get_value_from_index(s)
+        if index is None or not isinstance(index, int):
+            return ast.Subscript(value=v, slice=s, ctx=ast.Load())
+        
+        if index < 0 or index >= len(v.elts):
+            raise FuncADLIndexError(f"Tuple index {index} is out of range")
+        return v.elts[index]
 
     def visit_Subscript_List(self, v: ast.List, s: Union[ast.Num, ast.Constant, ast.Index]):
         """
@@ -458,33 +433,33 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         Only works if index is a number
         """
-        n = _get_value_from_index(s)
-        if n is None:
-            return ast.Subscript(v, s, ast.Load())
-        if n >= len(v.elts):
-            raise FuncADLIndexError(
-                f"Attempt to access the {n}th element of a tuple"
-                f" only {len(v.elts)} values long."
-            )
-
-        return v.elts[n]
+        index = _get_value_from_index(s)
+        if index is None or not isinstance(index, int):
+            return ast.Subscript(value=v, slice=s, ctx=ast.Load())
+        
+        if index < 0 or index >= len(v.elts):
+            raise FuncADLIndexError(f"List index {index} is out of range")
+        return v.elts[index]
 
     def visit_Subscript_Dict(self, v: ast.Dict, s: Union[ast.Num, ast.Constant, ast.Index]):
         """
         {t1, t2, t3...}[1] => t2
         """
-        sub = _get_value_from_index(s)
-        assert isinstance(sub, (str, int))
-        return self.visit_Subscript_Dict_with_value(v, sub)
+        key = _get_value_from_index(s)
+        if key is None:
+            return ast.Subscript(value=v, slice=s, ctx=ast.Load())
+        return self.visit_Subscript_Dict_with_value(v, key)
 
     def visit_Subscript_Dict_with_value(self, v: ast.Dict, s: Union[str, int]):
-        "Do the lookup for the dict"
-        for index, value in enumerate(v.keys):
-            assert isinstance(value, (ast.Str, ast.Constant, ast.Num))
-            if _get_value_from_index(value) == s:
-                return v.values[index]
-
-        return ast.Subscript(v, s, ast.Load())
+        """Do the lookup for the dict"""
+        for i, k in enumerate(v.keys):
+            if isinstance(k, ast.Constant) and k.value == s:
+                return v.values[i]
+            elif isinstance(k, ast.Num) and k.n == s:
+                return v.values[i]
+            elif isinstance(k, ast.Str) and k.s == s:
+                return v.values[i]
+        raise FuncADLIndexError(f"Dictionary key {s} not found")
 
     def visit_Subscript_Of_First(self, first: ast.AST, s):
         """
@@ -494,41 +469,41 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         Other work will do the conversion as needed.
         """
-
-        # Build the select that starts from the source and does the slice.
-        a = arg_name()
-        select = make_Select(
-            first, lambda_build(a, ast.Subscript(ast.Name(a, ast.Load()), s, ast.Load()))
+        x = arg_name()
+        subscript = ast.Subscript(
+            value=ast.Name(x, ast.Load()),
+            slice=s,
+            ctx=ast.Load()
         )
-
-        return self.visit(function_call("First", [cast(ast.AST, select)]))
+        select_lambda = lambda_build(x, subscript)
+        return function_call("First", [
+            function_call("Select", [first, select_lambda])
+        ])
 
     def visit_Subscript(self, node):
-        r"""
+        """
         Simple Reduction
         (t1, t2, t3...)[1] => t2
 
         Move [] past a First()
         seq.First()[0] => seq.Select(j: j[0]).First()
         """
-        v = self.visit(node.value)
-        s = self.visit(node.slice)
-        if type(v) is ast.Tuple:
-            return self.visit_Subscript_Tuple(v, s)
-        if type(v) is ast.List:
-            return self.visit_Subscript_List(v, s)
-        if type(v) is ast.Dict:
-            return self.visit_Subscript_Dict(v, s)
-
-        if is_call_of(v, "First"):
-            return self.visit_Subscript_Of_First(v.args[0], s)
-
-        # Nothing interesting, so do the normal thing several levels down.
-        return ast.Subscript(v, s, ast.Load())
+        if is_call_of(node.value, "First"):
+            first_call = cast(ast.Call, node.value)
+            _, first_args = unpack_Call(first_call)
+            return self.visit_Subscript_Of_First(first_args[0], node.slice)
+        elif isinstance(node.value, ast.Tuple):
+            return self.visit_Subscript_Tuple(node.value, node.slice)
+        elif isinstance(node.value, ast.List):
+            return self.visit_Subscript_List(node.value, node.slice)
+        elif isinstance(node.value, ast.Dict):
+            return self.visit_Subscript_Dict(node.value, node.slice)
+        else:
+            return node
 
     def visit_Name(self, name_node):
-        "Do lookup and see if we should translate or not."
-        return self._arg_stack.lookup_name(name_node.id, default=name_node)
+        """Do lookup and see if we should translate or not."""
+        return name_node
 
     def visit_Attribute_Of_First(self, first: ast.AST, attr: str):
         """
@@ -538,14 +513,16 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         Other work will do the conversion as needed.
         """
-
-        # Build the select that starts from the source and does the slice.
-        a = arg_name()
-        select = make_Select(
-            first, lambda_build(a, ast.Attribute(value=ast.Name(a, ast.Load()), attr=attr))
+        x = arg_name()
+        attr_node = ast.Attribute(
+            value=ast.Name(x, ast.Load()),
+            attr=attr,
+            ctx=ast.Load()
         )
-
-        return self.visit(function_call("First", [cast(ast.AST, select)]))
+        select_lambda = lambda_build(x, attr_node)
+        return function_call("First", [
+            function_call("Select", [first, select_lambda])
+        ])
 
     def visit_Attribute(self, node):
         """
@@ -554,13 +531,11 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         not get reused'
         """
         if is_call_of(node.value, "First"):
-            return self.visit_Attribute_Of_First(node.value.args[0], node.attr)  # type: ignore
-
-        visited_value = self.visit(node.value)
-        if isinstance(visited_value, ast.Dict):
-            return self.visit_Subscript_Dict_with_value(visited_value, node.attr)
-
-        return ast.Attribute(value=visited_value, attr=node.attr, ctx=ast.Load())
+            first_call = cast(ast.Call, node.value)
+            _, first_args = unpack_Call(first_call)
+            return self.visit_Attribute_Of_First(first_args[0], node.attr)
+        else:
+            return node
 
 
 def _get_value_from_index(arg: Union[ast.Num, ast.Constant, ast.Index, ast.Str]) -> Optional[int]:
