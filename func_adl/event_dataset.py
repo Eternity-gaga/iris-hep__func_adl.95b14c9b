@@ -38,6 +38,7 @@ class EventDataset(ObjectStream[T], ABC):
         return f"'{self.__class__.__name__}'"
 
     def __str__(self):
+        """TODO: Implement this function"""
         return self.__class__.__name__
 
     @abstractmethod
@@ -69,8 +70,6 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
             self.ds: Optional[ast.Call] = None
 
         def visit_Call(self, node: ast.Call):
-            if not isinstance(node.func, ast.Name):
-                return self.generic_visit(node)
             if node.func.id != "EventDataset":
                 return self.generic_visit(node)
 
