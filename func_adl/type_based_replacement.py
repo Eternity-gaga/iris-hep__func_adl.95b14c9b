@@ -375,7 +375,6 @@ def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call
         call = copy.copy(call)
         call.args = arg_array
         call.keywords = keywords
-        call._old_ast = old_call_ast  # type: ignore
 
     # Mark the return type - especially if it is missing
     t_info = get_type_hints(func)
@@ -386,7 +385,6 @@ def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call
         logging.getLogger(__name__).warning(
             f"Missing return annotation for {func.__name__}" " - assuming Any"
         )
-        return_type = Any
 
     return call, return_type
 
