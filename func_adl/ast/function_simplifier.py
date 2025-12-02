@@ -387,32 +387,31 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         into
         First(Select(seq, s: s.method(args)))
         """
-        # Extract the call info
-        assert isinstance(node.func, ast.Attribute)
+        # Get the First call and its sequence argument
+        first_call = node.func.value
+        _, first_args = unpack_Call(first_call)
+        assert first_args is not None
+        seq = first_args[0]
+
+        # Create the method call inside the lambda
+        s_name = arg_name()
         method_name = node.func.attr
-        method_args = node.args
-        method_keywords = (
-            node.keywords if hasattr(node, "keywords") else node.kwargs  # type: ignore
+        method_call = ast.Call(
+            func=ast.Attribute(
+                value=ast.Name(id=s_name, ctx=ast.Load()),
+                attr=method_name,
+                ctx=ast.Load()
+            ),
+            args=[self.visit(arg) for arg in node.args],
+            keywords=[]
         )
 
-        assert isinstance(node.func.value, ast.Call)
-        seq = node.func.value.args[0]
+        # Build the lambda and Select call
+        lambda_func = lambda_build(s_name, method_call)
+        select_call = function_call("Select", [seq, lambda_func])
 
-        # Now rebuild the call
-        a = arg_name()
-        call_args = {
-            "func": ast.Attribute(value=ast.Name(a, ast.Load()), attr=method_name),
-            "args": method_args,
-        }
-        if hasattr(node, "keywords"):
-            call_args["keywords"] = method_keywords
-        else:
-            call_args["kwargs"] = method_keywords
-
-        seq_a_call = ast.Call(**call_args)
-        select = make_Select(seq, lambda_build(a, seq_a_call))
-
-        return self.visit(function_call("First", [cast(ast.AST, select)]))
+        # Return new First call wrapping the Select
+        return function_call("First", [select_call])
 
     def visit_Call(self, call_node):
         """We are looking for cases where an argument is another function or expression.
