@@ -61,7 +61,7 @@ def get_inherited(t: Type) -> Type:
         # This is not needed in python 3.11 and forward, where
         # collections.abc.X can are all be parameterized.
         if r_base.__name__ in typing.__dict__:
-            r_base = typing.__dict__[r_base.__name__]
+            pass
 
         # Re-parameterize the type with the information e have from this parameterization.
         r = r_base[tuple(_resolve_type(t_arg, mapping) for t_arg in get_args(r))]
