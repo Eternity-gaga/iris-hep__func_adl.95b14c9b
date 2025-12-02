@@ -421,17 +421,20 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         Also, if this is a First() call, then move the call inside it.
         """
-        if type(call_node.func) is ast.Lambda:
-            arg_asts = [self.visit(a) for a in call_node.args]
-            with stack_frame(self._arg_stack):
-                for a_name, arg in zip(call_node.func.args.args, arg_asts):
-                    self._arg_stack.define_name(a_name.arg, arg)
-                # Now, evaluate the expression, and then lift it.
-                return self.visit(call_node.func.body)
-        elif _is_method_call_on_first(call_node):
+        if _is_method_call_on_first(call_node):
             return self.select_method_call_on_first(call_node)
-        else:
-            return FuncADLNodeTransformer.visit_Call(self, call_node)
+
+        # Visit all arguments
+        new_args = [self.visit(arg) for arg in call_node.args]
+        new_keywords = [self.visit(keyword) for keyword in getattr(call_node, 'keywords', [])]
+
+        # Create new call node with visited arguments
+        new_call = ast.Call(
+            func=self.visit(call_node.func),
+            args=new_args,
+            keywords=new_keywords,
+        )
+        return new_call
 
     def visit_Subscript_Tuple(self, v: ast.Tuple, s: Union[ast.Num, ast.Constant, ast.Index]):
         """
