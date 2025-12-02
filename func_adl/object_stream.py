@@ -194,7 +194,7 @@ class ObjectStream(Generic[T]):
             function_call("MetaData", [self._q_ast, as_ast(metadata)]), self.item_type
         )
 
-    def QMetaData(self, metadata: Dict[str, Any]) -> ObjectStream[T]:
+    def QMetaData(self, metadata: Dict[str, Any]) ->ObjectStream[T]:
         """Add query metadata to the current object stream.
 
         - Metadata is never transmitted to any back end
@@ -208,29 +208,17 @@ class ObjectStream(Generic[T]):
         Returns:
             ObjectStream[T]: The object stream, with metadata attached
         """
-        from .ast.meta_data import lookup_query_metadata
+        # Check for existing QMetaData and warn about overwrites
+        if hasattr(self._q_ast, 'metadata'):
+            existing_metadata = getattr(self._q_ast, 'metadata', {})
+            for key in metadata:
+                if key in existing_metadata:
+                    logging.warning(f"Overwriting existing QMetaData key: {key}")
 
-        q_metadata = {}
-        for k, v in metadata.items():
-            found_md = lookup_query_metadata(self, k)
-            add_md = False
-            if found_md is None:
-                add_md = True
-            elif found_md != v:
-                logging.getLogger(__name__).info(
-                    f'Overwriting metadata "{k}" from its old value of "{found_md}" to "{v}"'
-                )
-                add_md = True
-            if add_md:
-                q_metadata[k] = v  # type: ignore
-
-        base_ast = self.query_ast
-        if len(q_metadata) > 0:
-            new_self = self.clone_with_new_ast(copy.copy(base_ast), self.item_type)
-            new_self.query_ast._q_metadata = q_metadata  # type: ignore
-            return new_self
-        else:
-            return self.clone_with_new_ast(base_ast, self.item_type)
+        return self.clone_with_new_ast(
+            function_call("QMetaData", [self._q_ast, as_ast(metadata)]), 
+            self.item_type
+        )
 
     def AsPandasDF(
         self, columns: Union[str, List[str]] = []
