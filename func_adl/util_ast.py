@@ -154,16 +154,6 @@ elif sys.version_info >= (3, 8):  # pragma: no cover
         """
         if type(args) is str:
             args = [args]
-
-        ast_args = ast.arguments(
-            posonlyargs=[],
-            vararg=None,
-            args=[ast.arg(arg=x, annotation=None, type_comment=None) for x in args],
-            kwonlyargs=[],
-            kw_defaults=[],
-            kwarg=None,
-            defaults=[],
-        )
         call_lambda = ast.Lambda(args=ast_args, body=l_expr)
 
         return call_lambda
