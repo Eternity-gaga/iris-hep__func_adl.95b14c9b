@@ -573,8 +573,6 @@ def _get_value_from_index(arg: Union[ast.Num, ast.Constant, ast.Index, ast.Str])
     """
 
     def extract(a: Union[ast.Num, ast.Constant]) -> Optional[int]:
-        if isinstance(a, ast.Num):
-            return cast(int, a.n)
         if isinstance(a, ast.Constant):
             return a.value
         if isinstance(a, ast.Str):
