@@ -678,7 +678,6 @@ def parse_as_ast(
         An ast starting from the Lambda AST node.
     """
     if callable(ast_source):
-        src_ast = _parse_source_for_lambda(ast_source, caller_name)
         if not src_ast:
             # This most often happens in a notebook when the lambda is defined in a funny place
             # and can't be recovered.
