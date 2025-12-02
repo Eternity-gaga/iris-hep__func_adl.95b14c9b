@@ -459,8 +459,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         Only works if index is a number
         """
         n = _get_value_from_index(s)
-        if n is None:
-            return ast.Subscript(v, s, ast.Load())
         if n >= len(v.elts):
             raise FuncADLIndexError(
                 f"Attempt to access the {n}th element of a tuple"
