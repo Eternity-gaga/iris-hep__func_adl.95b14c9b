@@ -841,19 +841,6 @@ def remap_by_types(
             t_left = self.lookup_type(t_node.left)
             t_right = self.lookup_type(t_node.right)
 
-            if (t_left == Any) or (t_right == Any):
-                self._found_types[node] = Any
-                self._found_types[t_node] = Any
-            elif (t_left == float) or (t_right == float):
-                self._found_types[node] = float
-                self._found_types[t_node] = float
-            elif isinstance(node.op, ast.Div):
-                self._found_types[node] = float
-                self._found_types[t_node] = float
-            else:
-                self._found_types[node] = int
-                self._found_types[t_node] = int
-
             return t_node
 
         def visit_BoolOp(self, node: ast.BoolOp) -> Any:
