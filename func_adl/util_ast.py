@@ -656,10 +656,9 @@ def _parse_source_for_lambda(
     return lda
 
 
-def parse_as_ast(
-    ast_source: Union[str, ast.AST, Callable], caller_name: Optional[str] = None
-) -> ast.Lambda:
-    r"""Return an AST for a lambda function from several sources.
+def parse_as_ast(ast_source: Union[str, ast.AST, Callable], caller_name:
+    Optional[str]=None) ->ast.Lambda:
+    """Return an AST for a lambda function from several sources.
 
     We are handed one of several things:
         - An AST that is a lambda function
@@ -677,24 +676,22 @@ def parse_as_ast(
     Returns:
         An ast starting from the Lambda AST node.
     """
-    if callable(ast_source):
-        src_ast = _parse_source_for_lambda(ast_source, caller_name)
-        if not src_ast:
-            # This most often happens in a notebook when the lambda is defined in a funny place
-            # and can't be recovered.
-            raise ValueError(f"Unable to recover source for function {ast_source}.")
-
-        # Since this is a function in python, we can look for lambda capture.
-        call_args = global_getclosurevars(ast_source)
-        return _rewrite_captured_vars(call_args).visit(src_ast)
-
-    elif isinstance(ast_source, str):
-        a = ast.parse(ast_source.strip())  # type: ignore
-        return lambda_unwrap(a)
-
-    else:
-        assert isinstance(ast_source, ast.AST)
+    if isinstance(ast_source, ast.Lambda):
+        return ast_source
+    elif isinstance(ast_source, ast.Module):
         return lambda_unwrap(ast_source)
+    elif isinstance(ast_source, str):
+        a = ast.parse(ast_source)
+        if isinstance(a, ast.Module):
+            return lambda_unwrap(a)
+        raise ValueError("String input must contain valid lambda expression")
+    elif callable(ast_source):
+        lda = _parse_source_for_lambda(ast_source, caller_name)
+        if lda is None:
+            raise ValueError("Could not parse callable into lambda AST")
+        return lda
+    else:
+        raise ValueError(f"Unexpected input type {type(ast_source)}")
 
 
 def scan_for_metadata(a: ast.AST, callback: Callable[[ast.arg], None]):
