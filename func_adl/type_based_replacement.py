@@ -543,7 +543,7 @@ def remap_by_types(
             if len(call_node.args) == 0:
                 r = call_method()
             elif len(call_node.args) == 1:
-                r = call_method(call_node.args[0])
+                pass
             else:
                 return None
 
@@ -616,7 +616,6 @@ def remap_by_types(
                 if attr is not None:
                     r_stream, node = attr(self.stream, node)
                     assert isinstance(node, ast.AST)
-                    self._stream = r_stream
 
             assert isinstance(node, ast.Call)
             return node
@@ -714,16 +713,10 @@ def remap_by_types(
                         f"Lambda argument in {m_name} was not type followed. Class"
                         f" containing {m_name} should be corrected."
                     )
-
-            # Next, we'll do type resolution here
-            best_result = return_results[-1]
             if best_result.obj_info is not None:
                 best_result.node = self.process_method_callbacks(
                     best_result.obj_info.obj_type, best_result.node, best_result.obj_info.method
                 )
-
-            # We'll pick off the first one in this case.
-            r_node, return_annotation = best_result.node, best_result.return_type
 
             # And if we have a return annotation, then we should record it!
             self._found_types[r_node] = return_annotation
@@ -741,15 +734,8 @@ def remap_by_types(
 
                 # See if someone wants to process the call
                 if func_info.processor_function is not None:
-                    r_stream, r_node = func_info.processor_function(self.stream, r_node)
                     assert isinstance(r_node, ast.AST)
                     self._stream = r_stream
-
-                # And if we have a return annotation, then we should record it!
-                # We do it this late because we might be changing the `r_node`
-                # value above!
-                self._found_types[r_node] = return_annotation
-                self._found_types[node] = return_annotation
 
                 return r_node
             except Exception as e:
@@ -769,7 +755,6 @@ def remap_by_types(
             "Process a obj.method[param, param, ...](args) style call"
             # Fetch property, make sure it has info attached to it
             prop = getattr(obj_type, attr_name)
-            callback_info = _g_parameterized_callbacks.get(prop, None)
             if callback_info is None:
                 raise ValueError(
                     f'Property "{obj_type}{attr_name}" was not decorated with '
@@ -785,9 +770,6 @@ def remap_by_types(
             # rebuild the expression, removing the slice operation and turning this into a
             # "normal" call.
             t_node = ast.Call(func, node.args, node.keywords)
-
-            # Run the callback processing
-            r_stream, r_node, return_type = callback_info.callback(self.stream, t_node, parameters)
             self._stream = r_stream
 
             # Mark this ast with the fact we've updated it.
@@ -795,19 +777,15 @@ def remap_by_types(
             #       types of function calls (functions, regular methods, etc.)
             r_node._old_ast = node  # type: ignore
 
-            self._found_types[r_node] = return_type
-            self._found_types[node] = return_type
-
             return r_node
 
         def visit_Call(self, node: ast.Call) -> ast.AST:
-            t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.Call)
             if isinstance(t_node.func, ast.Attribute):
                 # Do we know the type of the value?
                 found_type = self.lookup_type(t_node.func.value)
                 if found_type is not None:
-                    t_node = self.process_method_call(t_node, found_type)
+                    pass
             elif isinstance(t_node.func, ast.Name):
                 if t_node.func.id in _global_functions:
                     t_node = self.process_function_call(t_node, _global_functions[t_node.func.id])
@@ -845,10 +823,8 @@ def remap_by_types(
                 self._found_types[node] = Any
                 self._found_types[t_node] = Any
             elif (t_left == float) or (t_right == float):
-                self._found_types[node] = float
-                self._found_types[t_node] = float
+                pass
             elif isinstance(node.op, ast.Div):
-                self._found_types[node] = float
                 self._found_types[t_node] = float
             else:
                 self._found_types[node] = int
@@ -857,9 +833,7 @@ def remap_by_types(
             return t_node
 
         def visit_BoolOp(self, node: ast.BoolOp) -> Any:
-            t_node = super().generic_visit(node)
             self._found_types[node] = bool
-            self._found_types[t_node] = bool
 
             return t_node
 
@@ -872,12 +846,9 @@ def remap_by_types(
         def visit_IfExp(self, node: ast.IfExp) -> Any:
             t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.IfExp)
-            t_true = self.lookup_type(t_node.body)
             t_false = self.lookup_type(t_node.orelse)
-
-            final_type = Any
             if t_true == t_false:
-                final_type = t_true
+                pass
             elif t_true in [int, float, Any] and t_false in [int, float, Any]:
                 final_type = float
             else:
@@ -902,20 +873,16 @@ def remap_by_types(
                         f"Slices must be indexable constants only - {ast.dump(slice)} is not "
                         "valid."
                     )
-                index = slice.value
                 if len(t_node.value.elts) <= index:
                     raise ValueError(f"Index {index} out of range for {ast.dump(node.value)}")
-                self._found_types[node] = self.lookup_type(t_node.value.elts[index])
-                self._found_types[t_node] = self.lookup_type(t_node.value.elts[index])
             else:
                 inner_type = unwrap_iterable(self.lookup_type(t_node.value))
                 self._found_types[node] = inner_type
-                self._found_types[t_node] = inner_type
             return t_node
 
         def visit_Name(self, node: ast.Name) -> ast.Name:
             if node.id in self._found_types:
-                self._found_types[node] = self._found_types[node.id]
+                pass
             elif node.id in _global_functions:
                 self._found_types[node] = Callable
             else:
@@ -931,13 +898,11 @@ def remap_by_types(
                 (ast.literal_eval(f), self.lookup_type(v))  # type: ignore
                 for f, v in zip(t_node.keys, t_node.values)
             ]
-            dict_dataclass = make_dataclass("dict_dataclass", fields)
 
             self._found_types[t_node] = dict_dataclass
             return t_node
 
         def visit_Constant(self, node: ast.Constant) -> Any:
-            self._found_types[node] = type(node.value)
             return node
 
         def visit_Num(self, node: ast.Num) -> Any:  # pragma: no cover
@@ -958,7 +923,6 @@ def remap_by_types(
             return node
 
         def visit_Attribute(self, node: ast.Attribute) -> Any:
-            t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.Attribute)
             # If this is a dict reference, then figure out what the
             # type is for that value of the dict.
@@ -972,7 +936,6 @@ def remap_by_types(
                 value = t_node.value.values[key_index[0]]
                 self._found_types[node] = self.lookup_type(value)
             elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
-                dc_types = get_type_hints(dc)
                 if node.attr not in dc_types:
                     raise ValueError(f"Key {node.attr} not found in dataclass/dictionary {dc}")
                 self._found_types[node] = dc_types[node.attr]
