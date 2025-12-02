@@ -467,9 +467,8 @@ class _token_runner:
                 break
         return None, None
 
-    def tokens_till(
-        self, stop_condition: Dict[int, List[str]]
-    ) -> Generator[tokenize.Token, None, None]:  # type: ignore
+    def tokens_till(self, stop_condition: Dict[int, List[str]]) ->Generator[
+        tokenize.Token, None, None]:
         """Yield tokens until we find a stop condition.
 
         * Properly tracks parentheses, etc.
@@ -481,41 +480,21 @@ class _token_runner:
         Returns:
             Generator[tokenize.Token]: The tokens
         """
-        # Keep track of the number of open parens, etc.
-        parens = 0
-        brackets = 0
-        braces = 0
-
-        for t in self._tokenizer:
-            if (
-                t.type in stop_condition
-                and t.string in stop_condition[t.type]
-                and parens == 0
-                and brackets == 0
-                and braces == 0
-            ):
-                return
-
-            # Track things that could fool us
-            if t.type == tokenize.OP:
-                if t.string == "(":
-                    parens += 1
-                elif t.string == ")":
-                    parens -= 1
-                elif t.string == "[":
-                    brackets += 1
-                elif t.string == "]":
-                    brackets -= 1
-                elif t.string == "{":
-                    braces += 1
-                elif t.string == "}":
-                    braces -= 1
-
-            # Ignore comments
-            if t.type == tokenize.COMMENT:
-                continue
-
-            yield t
+        nesting_level = 0
+        for token in self._tokenizer:
+            yield token
+        
+            # Track nesting level for parentheses, brackets, and braces
+            if token.type == tokenize.OP:
+                if token.string in '([{':
+                    nesting_level += 1
+                elif token.string in ')]}':
+                    nesting_level -= 1
+        
+            # Check if we should stop
+            if nesting_level == 0 and token.type in stop_condition:
+                if token.string in stop_condition[token.type]:
+                    break
 
 
 def _get_lambda_in_stream(
