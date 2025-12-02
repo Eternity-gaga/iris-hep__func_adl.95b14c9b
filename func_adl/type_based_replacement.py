@@ -412,16 +412,31 @@ def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Cal
                 self._old_copy = None
 
         def visit_Call(self, node: ast.Call):
-            self.generic_visit(node)
-            orig_ast = getattr(node, "_old_ast", None)
-            if orig_ast is None:
-                return node
-
-            self._update_copy()
-            n_old_args = len(orig_ast.args)
-            for a in node.args[n_old_args:]:
-                orig_ast.args.append(a)
-            orig_ast.func = node.func
+            """Update the ast call node if it has been modified (has _old_ast attribute).
+            Creates a new copy of the node while preserving the original AST reference.
+    
+            Args:
+                node (ast.Call): The call node to visit
+        
+            Returns:
+                ast.Call: The updated call node
+            """
+            # Check if this node has been modified (has _old_ast)
+            if hasattr(node, '_old_ast'):
+                self._update_copy()
+                # Create a new node with the same attributes as the original
+                new_node = copy.copy(node)
+                # Preserve the original AST reference
+                new_node._old_ast = node._old_ast
+                # Visit all child nodes
+                new_node.args = [self.visit(a) for a in node.args]
+                new_node.keywords = [self.visit(k) for k in node.keywords]
+                if node.func is not None:
+                    new_node.func = self.visit(node.func)
+                return new_node
+            else:
+                # If not modified, just visit children normally
+                return self.generic_visit(node)
 
     fixer = arg_fixer(original_ast)
     fixer.visit(transformed_ast)
