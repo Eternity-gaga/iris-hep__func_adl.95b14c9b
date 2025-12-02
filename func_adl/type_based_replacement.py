@@ -182,7 +182,30 @@ else:  # pragma: no cover
             get_args(Union[int, Tuple[T, int]][str]) == (int, Tuple[str, int])
             get_args(Callable[[], T][int]) == ([], int)
         """
-        return getattr(tp, "__args__", ())
+        if tp is Any:
+            return ()
+    
+        # Handle plain types
+        if not hasattr(tp, '__origin__') and not hasattr(tp, '__args__'):
+            return ()
+    
+        # Handle Union types
+        if getattr(tp, '__origin__', None) is Union:
+            args = tp.__args__
+            # Flatten nested Unions
+            result = []
+            for arg in args:
+                if getattr(arg, '__origin__', None) is Union:
+                    result.extend(get_type_args(arg))
+                else:
+                    result.append(arg)
+            return tuple(result)
+    
+        # Handle other generic types
+        if hasattr(tp, '__args__'):
+            return tp.__args__
+    
+        return ()
 
 
 @dataclass
