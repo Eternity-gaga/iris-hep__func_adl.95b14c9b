@@ -183,16 +183,30 @@ class ObjectStream(Generic[T]):
             self.item_type,
         )
 
-    def MetaData(self, metadata: Dict[str, Any]) -> ObjectStream[T]:
+    def MetaData(self, metadata: Dict[str, Any]) ->ObjectStream[T]:
         """Add metadata to the current object stream. The metadata is an arbitrary set of string
         key-value pairs. The backend must be able to properly interpret the metadata.
 
         Returns:
             ObjectStream: A new stream, of the same type and contents, but with metadata added.
         """
-        return self.clone_with_new_ast(
-            function_call("MetaData", [self._q_ast, as_ast(metadata)]), self.item_type
-        )
+        from .ast.meta_data import lookup_metadata
+
+        # Check for existing metadata and warn if we're overwriting
+        for k, v in metadata.items():
+            found_md = lookup_metadata(self, k)
+            if found_md is not None and found_md != v:
+                logging.getLogger(__name__).info(
+                    f'Overwriting metadata "{k}" from its old value of "{found_md}" to "{v}"'
+                )
+
+        # Create new AST with metadata
+        new_ast = copy.copy(self.query_ast)
+        if not hasattr(new_ast, '_metadata'):
+            new_ast._metadata = {}
+        new_ast._metadata.update(metadata)
+
+        return self.clone_with_new_ast(new_ast, self.item_type)
 
     def QMetaData(self, metadata: Dict[str, Any]) -> ObjectStream[T]:
         """Add query metadata to the current object stream.
