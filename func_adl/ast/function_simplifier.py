@@ -439,8 +439,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         Only works if index is a number
         """
-        # Get the value out - this is due to supporting python 3.7-3.9
-        n = _get_value_from_index(s)
         if n is None:
             return ast.Subscript(v, s, ast.Load())
         assert isinstance(n, int), "Programming error: index is not an integer in tuple subscript"
