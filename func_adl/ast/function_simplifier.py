@@ -469,13 +469,24 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         return v.elts[n]
 
-    def visit_Subscript_Dict(self, v: ast.Dict, s: Union[ast.Num, ast.Constant, ast.Index]):
+    def visit_Subscript_Dict(self, v: ast.Dict, s: Union[ast.Num, ast.Constant,
+        ast.Index]):
         """
         {t1, t2, t3...}[1] => t2
         """
-        sub = _get_value_from_index(s)
-        assert isinstance(sub, (str, int))
-        return self.visit_Subscript_Dict_with_value(v, sub)
+        # Get the key value from the subscript
+        key_value = _get_value_from_index(s)
+        if key_value is None:
+            return ast.Subscript(v, s, ast.Load())
+    
+        # Check each key in the dictionary
+        for i, key in enumerate(v.keys):
+            key_val = _get_value_from_index(key)
+            if key_val == key_value:
+                return v.values[i]
+    
+        # No matching key found, return the subscript as-is
+        return ast.Subscript(v, s, ast.Load())
 
     def visit_Subscript_Dict_with_value(self, v: ast.Dict, s: Union[str, int]):
         "Do the lookup for the dict"
