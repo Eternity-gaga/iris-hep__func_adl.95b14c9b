@@ -954,7 +954,6 @@ def remap_by_types(
             "3.7 compatability"
             if node.value is None:
                 raise ValueError("Do not know how to work with pythons None")
-            self._found_types[node] = bool
             return node
 
         def visit_Attribute(self, node: ast.Attribute) -> Any:
