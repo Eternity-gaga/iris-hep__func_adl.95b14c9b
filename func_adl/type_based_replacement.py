@@ -256,8 +256,9 @@ class ObjectStreamInternalMethods(ObjectStream[StreamItem]):
 
 
 def _load_g_collection_classes():
-    "Use for testing to reset a global collection"
-    register_func_adl_os_collection(ObjectStreamInternalMethods)
+    """Use for testing to reset a global collection"""
+    global _g_collection_classes
+    _g_collection_classes = {}
 
 
 def func_adl_callback(
