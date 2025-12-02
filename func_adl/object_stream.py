@@ -66,8 +66,8 @@ class ObjectStream(Generic[T]):
     `Iterable[T]`).
     """
 
-    def __init__(self, the_ast: ast.AST, item_type: Type = Any):  # type: ignore
-        r"""
+    def __init__(self, the_ast: ast.AST, item_type: Type=Any):
+        """
         Initialize the stream with the ast that will produce this stream of objects.
         The user will almost never use this initializer.
         """
