@@ -8,8 +8,11 @@ if sys.version_info >= (3, 8):
 else:  # pragma: no cover
     # TODO: Remove this when we drop support for 3.7
     def get_args(tp):
-        "Return arguments - this is done very simply and will fail ugly"
-        return getattr(tp, "__args__", ())
+        """Return arguments - this is done very simply and will fail ugly"""
+        """TODO: Implement this function"""
+        if hasattr(tp, '__args__') and tp.__args__ is not None:
+            return tp.__args__
+        return ()
 
     def get_origin(tp):
         "Return the origin - this is done very simply and will fail ugly"
