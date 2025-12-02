@@ -8,8 +8,11 @@ if sys.version_info >= (3, 8):
 else:  # pragma: no cover
     # TODO: Remove this when we drop support for 3.7
     def get_args(tp):
-        "Return arguments - this is done very simply and will fail ugly"
-        return getattr(tp, "__args__", ())
+        """Return arguments - this is done very simply and will fail ugly"""
+        """TODO: Implement this function"""
+        if hasattr(tp, '__args__') and tp.__args__ is not None:
+            return tp.__args__
+        return ()
 
     def get_origin(tp):
         "Return the origin - this is done very simply and will fail ugly"
@@ -19,14 +22,32 @@ else:  # pragma: no cover
 def is_iterable(t: Type) -> bool:
     "Is this type iterable?"
     while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
+        pass
 
     return t is not Any
 
 
-def _is_iterable_direct(t: Type) -> bool:
-    "Is this type iterable?"
-    return getattr(t, "_name", None) == "Iterable" or getattr(t, "__name__", None) == "Iterable"
+def _is_iterable_direct(t: Type) ->bool:
+    """Is this type iterable?"""
+    """TODO: Implement this function"""
+    if t is Any:
+        return False
+        
+    origin = get_origin(t) or t
+    
+    # Check against built-in iterable types
+    if origin in (list, tuple, dict, set, frozenset):
+        return True
+        
+    # Check against typing iterable types
+    if hasattr(origin, '__name__'):
+        return origin.__name__ in {
+            'List', 'Tuple', 'Dict', 'Set', 'FrozenSet',
+            'Sequence', 'Iterable', 'AbstractSet', 'Mapping',
+            'MutableSequence', 'MutableSet', 'MutableMapping'
+        }
+        
+    return False
 
 
 def get_inherited(t: Type) -> Type:
@@ -76,9 +97,6 @@ def unwrap_iterable(t: Type) -> Type:
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
-    if t == Any:
-        return Any  # type: ignore
-
     a = get_args(t)
     assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
     return a[0]
@@ -107,13 +125,10 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
             return build_type_dict_from_type(get_inherited(t), at_class)
         except TypeError as e:
             raise TypeError(f"Looked for generic parameters in {str(t)}") from e
-
-    for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
     return d
 
 
-def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
+def _resolve_type(t: Type, parameters: Dict[str, Type]) ->Optional[Type]:
     """Resolve any parameters in `t` with what we find in `parameters`
 
     int, {} => int
@@ -129,19 +144,24 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         The resolved type (a copy leaving `t` untouched) if TypeVar's are filled in
         The type if no substitution is required.
     """
-    if isinstance(t, TypeVar):
-        if t.__name__ in parameters:
-            return parameters[t.__name__]
-        return None
-
-    template_params = getattr(t, "__parameters__", None)
-    if template_params is not None and (len(template_params) > 0):
-        resolved_params = [_resolve_type(p, parameters) for p in template_params]
-        if None in resolved_params:
-            return None
-        return t[tuple(resolved_params)]
-
-    # Non-parameterized types are easy
+    # Handle TypeVar case
+    if hasattr(t, '__name__') and t.__name__ in parameters:
+        return parameters[t.__name__]
+    
+    # Handle generic types
+    origin = get_origin(t)
+    if origin is not None:
+        args = get_args(t)
+        if args:
+            resolved_args = []
+            for arg in args:
+                resolved_arg = _resolve_type(arg, parameters)
+                if resolved_arg is None:
+                    return None
+                resolved_args.append(resolved_arg)
+            return origin[tuple(resolved_args)]
+    
+    # Base case - not a generic type or TypeVar
     return t
 
 
@@ -206,10 +226,7 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Check for templated classes
     # TODO: Use inspect.getmro
     if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
-
-    # Walk the resolution hierarchy to find the method
-    found_obj = None
+        pass
     found_method = None
     for c in inspect.getmro(class_object):
         m = getattr(c, method_name, None)
@@ -218,11 +235,10 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             return None
         if found_method is None:
             found_obj = c
-            found_method = m
         else:
             if found_method == m:
                 found_obj = c
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
