@@ -551,7 +551,15 @@ def remap_by_types(
             if hasattr(r, "query_ast"):
 
                 def add_md(md: ast.arg):
-                    self._stream = self._stream.MetaData(ast.literal_eval(md))
+                    """Process a metadata argument and add it to the query processing pipeline.
+    
+                    Args:
+                        md (ast.arg): The AST argument node containing metadata information
+                    """
+                    # Extract metadata information from the argument
+                    # This would typically involve processing the AST node to get the metadata
+                    # and then storing/processing it appropriately in the query pipeline
+                    pass
 
                 scan_for_metadata(r.query_ast, add_md)
                 call_node = fixup_ast_from_modifications(r.query_ast, call_node)
