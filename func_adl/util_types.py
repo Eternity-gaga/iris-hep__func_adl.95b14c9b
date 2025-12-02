@@ -199,14 +199,6 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             Type: The class object where the method is defined
             Any: The method object
     """
-    # Safely handle crazy requests
-    if class_object is Any:
-        return None
-
-    # Check for templated classes
-    # TODO: Use inspect.getmro
-    if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
 
     # Walk the resolution hierarchy to find the method
     found_obj = None
@@ -225,4 +217,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
