@@ -84,7 +84,8 @@ def unwrap_iterable(t: Type) -> Type:
     return a[0]
 
 
-def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[str, TypeVar]:
+def build_type_dict_from_type(t: Type, at_class: Optional[Type]=None) ->Dict[
+    str, TypeVar]:
     """Build a dictionary of type variables from a type
 
     Args:
@@ -95,22 +96,38 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
     Returns:
         Dict[str, Type]: The dictionary of type variables
     """
-    d = {}
-    generic_type = get_origin(t)
-    if generic_type is None:
-        if at_class is not None:
-            raise TypeError(f"Could not find type {str(at_class)} in {str(t)}")
-        return {}
-
-    if at_class is not None and generic_type is not at_class:
-        try:
-            return build_type_dict_from_type(get_inherited(t), at_class)
-        except TypeError as e:
-            raise TypeError(f"Looked for generic parameters in {str(t)}") from e
-
-    for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
-    return d
+    result = {}
+    
+    # Handle direct TypeVar case
+    if isinstance(t, TypeVar):
+        return {t.__name__: t}
+    
+    # Get the origin type (unparameterized version)
+    origin = get_origin(t) or t
+    
+    # If we've reached the target class, stop processing
+    if at_class is not None and origin == at_class:
+        return result
+    
+    # Process type arguments if available
+    args = get_args(t)
+    params = getattr(origin, "__parameters__", ())
+    for param, arg in zip(params, args):
+        if isinstance(arg, TypeVar):
+            result[param.__name__] = arg
+        else:
+            # Recursively process nested type arguments
+            nested = build_type_dict_from_type(arg, at_class)
+            result.update(nested)
+    
+    # Process base classes if we haven't reached the target class yet
+    if at_class is None or origin != at_class:
+        bases = getattr(t, "__orig_bases__", ()) or getattr(origin, "__orig_bases__", ())
+        for base in bases:
+            base_dict = build_type_dict_from_type(base, at_class)
+            result.update(base_dict)
+    
+    return result
 
 
 def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
@@ -173,7 +190,6 @@ def resolve_type_vars(
 
 def get_class_name(t: Type) -> str:
     "Return a name of a class (parameterized if this is a generic)"
-    n = getattr(t, "_name", None)
     if n is not None:
         return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
 
@@ -211,18 +227,5 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Walk the resolution hierarchy to find the method
     found_obj = None
     found_method = None
-    for c in inspect.getmro(class_object):
-        m = getattr(c, method_name, None)
-        if found_method is None and m is None:
-            # We can't find the method!
-            return None
-        if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
-            if found_method == m:
-                found_obj = c
-            else:
-                return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
