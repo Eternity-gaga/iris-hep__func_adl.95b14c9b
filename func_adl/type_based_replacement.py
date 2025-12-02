@@ -444,20 +444,12 @@ class _MethodObjectCandidate:
 
 
 @dataclass
+@dataclass
 class _MethodTypeReturnInfo:
     """For a particular method call, the return info"""
-
-    # Update version of the ast
     node: ast.Call
-
-    # Return type
     return_type: Union[Type, object]
-
-    # If full type resolution was done (e.g. lambda following), or
-    # if there were no lambda arguments to follow.
     full_type_resolution: bool
-
-    # The object we actually did the call against
     obj_info: Optional[_MethodObjectCandidate]
 
 
