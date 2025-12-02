@@ -507,13 +507,9 @@ def remap_by_types(
 
             return t  # type: ignore
 
-        def process_method_call_on_stream_obj(
-            self,
-            obj_info: CollectionClassInfo,
-            call_method_name: str,
-            call_node: ast.Call,
-            item_type: type,
-        ) -> Optional[Tuple[ast.AST, Any]]:
+        def process_method_call_on_stream_obj(self, obj_info: CollectionClassInfo,
+            call_method_name: str, call_node: ast.Call, item_type: type) ->Optional[
+            Tuple[ast.AST, Any]]:
             """The type following and resolution system in func_adl is pretty limited.
             When it fails, we fall back to try another method - basically, someone providing
             dummy classes that implement an `ObjectStream` like interface:
@@ -533,31 +529,23 @@ def remap_by_types(
                 Return annotation is replaced with the original object (e.g. Iterable)
                 if that is what is started out as.
             """
-            # Create the object and grab the method. This is where the API
-            # of the dummy object comes into play
-            s = obj_info.obj_type(ast.Name("basic"), item_type)
-            call_method = getattr(s, call_method_name, None)
-            assert call_method is not None
-
-            # Call it. We can only deal with a single argument here...
-            if len(call_node.args) == 0:
-                r = call_method()
-            elif len(call_node.args) == 1:
-                r = call_method(call_node.args[0])
-            else:
+            # Get the method from the collection class
+            method = getattr(obj_info.obj_type, call_method_name, None)
+            if method is None:
                 return None
 
-            # Make sure we have the right type
-            if hasattr(r, "query_ast"):
+            # Get the return type annotation from the method
+            type_hints = get_type_hints(method)
+            return_type = type_hints.get('return', Any)
 
-                def add_md(md: ast.arg):
-                    self._stream = self._stream.MetaData(ast.literal_eval(md))
+            # Create a new stream object with the updated AST
+            new_stream = obj_info.obj_type(call_node, return_type)
+    
+            # Update the current stream with the new one
+            self._stream = new_stream
 
-                scan_for_metadata(r.query_ast, add_md)
-                call_node = fixup_ast_from_modifications(r.query_ast, call_node)
-                return call_node, Iterable[r.item_type]  # type: ignore
-
-            return call_node, r
+            # Return the call node and return type
+            return call_node, return_type
 
         def type_follow_in_callbacks(
             self, m_name: str, call_site_info: _MethodObjectCandidate, r_node: ast.Call
