@@ -407,9 +407,16 @@ def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Cal
             return self._old_copy
 
         def _update_copy(self):
-            if self._new_copy is None:
+            """Update the internal copy of the AST node with modifications"""
+            if self._new_copy is None and self._old_copy is not None:
+                # Create a shallow copy of the original node
                 self._new_copy = copy.copy(self._old_copy)
-                self._old_copy = None
+                # Clear any existing args to rebuild them
+                self._new_copy.args = []
+                # Copy over all attributes from old_copy except args
+                for field, old_value in ast.iter_fields(self._old_copy):
+                    if field != 'args':
+                        setattr(self._new_copy, field, old_value)
 
         def visit_Call(self, node: ast.Call):
             self.generic_visit(node)
