@@ -336,9 +336,12 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         self._ignore_stack.pop()
         return v
 
-    def is_arg(self, a_name: str) -> bool:
-        "If the arg is on the stack, then return true"
-        return any([a == a_name for frames in self._ignore_stack for a in frames])
+    def is_arg(self, a_name: str) ->bool:
+        """If the arg is on the stack, then return true"""
+        for scope_args in self._ignore_stack:
+            if a_name in scope_args:
+                return True
+        return False
 
 
 def global_getclosurevars(f: Callable) -> inspect.ClosureVars:
@@ -581,8 +584,6 @@ def _parse_source_for_lambda(
 
         if start_token is None:
             return None
-        if start_token.string == "def":
-            break
         if func_name is None:
             lambda_line -= 1
 
@@ -608,8 +609,6 @@ def _parse_source_for_lambda(
             func_name, start_token = t_stream.find_identifier(
                 ["lambda"], can_encounter_newline=False
             )
-            if start_token is None:
-                break
 
         # Now lets make sure we pick up the right lambda. Do this by matching the caller
         # name (if we have it), and then by matching the arguments.
@@ -619,13 +618,6 @@ def _parse_source_for_lambda(
             if caller_name is not None
             else [ls for lambda_list in lambdas_on_a_line.values() for ls in lambda_list]
         )
-        if len(lambdas_to_search) == 0:
-            if caller_name is None:
-                raise ValueError("Internal Error - Found no lambda!")
-            else:
-                raise ValueError(
-                    f"Internal Error - Found no lambda in arguments to {caller_name}!"
-                )
 
         def lambda_arg_list(lda: ast.Lambda) -> List[str]:
             return [a.arg for a in lda.args.args]
