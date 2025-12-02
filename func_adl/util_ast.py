@@ -483,7 +483,6 @@ class _token_runner:
         """
         # Keep track of the number of open parens, etc.
         parens = 0
-        brackets = 0
         braces = 0
 
         for t in self._tokenizer:
@@ -505,7 +504,7 @@ class _token_runner:
                 elif t.string == "[":
                     brackets += 1
                 elif t.string == "]":
-                    brackets -= 1
+                    pass
                 elif t.string == "{":
                     braces += 1
                 elif t.string == "}":
