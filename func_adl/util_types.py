@@ -12,14 +12,19 @@ else:  # pragma: no cover
         return getattr(tp, "__args__", ())
 
     def get_origin(tp):
-        "Return the origin - this is done very simply and will fail ugly"
-        return getattr(tp, "__origin__", None)
+        """Return the origin - this is done very simply and will fail ugly"""
+        """TODO: Implement this function"""
+        if hasattr(tp, '__origin__'):
+            return tp.__origin__
+        if hasattr(tp, '_name') and tp._name in ('Union', 'Optional'):
+            return typing.Union
+        if hasattr(tp, '__origin__') and tp.__origin__ is not None:
+            return tp.__origin__
+        return None
 
 
 def is_iterable(t: Type) -> bool:
     "Is this type iterable?"
-    while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
 
     return t is not Any
 
@@ -211,18 +216,5 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Walk the resolution hierarchy to find the method
     found_obj = None
     found_method = None
-    for c in inspect.getmro(class_object):
-        m = getattr(c, method_name, None)
-        if found_method is None and m is None:
-            # We can't find the method!
-            return None
-        if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
-            if found_method == m:
-                found_obj = c
-            else:
-                return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
