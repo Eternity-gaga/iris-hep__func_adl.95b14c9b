@@ -651,13 +651,6 @@ def remap_by_types(
             base_obj_list: List[_MethodObjectCandidate] = []
             for bo in base_obj_list_all:
                 call_method_info = get_method_and_class(bo, m_name)
-                if call_method_info is not None:
-                    call_method_class, call_method = call_method_info
-                    base_obj_list.append(
-                        _MethodObjectCandidate(
-                            obj_type=bo, method_class=call_method_class, method=call_method
-                        )
-                    )
 
             # For each definition try to get typing results out of it.
             # Take the base possible one.
@@ -671,49 +664,13 @@ def remap_by_types(
                     return_annotation_raw, base_obj.obj_type, at_class=base_obj.method_class
                 )
 
-                # if the static type check worked, we might be able to use this answer.
-                if return_annotation is not None:
-                    has_lambda_arg = any(isinstance(a, ast.Lambda) for a in default_args_node.args)
-                    return_results.append(
-                        _MethodTypeReturnInfo(
-                            node=default_args_node,
-                            return_type=return_annotation,
-                            full_type_resolution=not has_lambda_arg,
-                            obj_info=base_obj,
-                        )
-                    )
-
                 # If we need to do full type following, then we should do that now.
                 if len(return_results) == 0 or not return_results[-1].full_type_resolution:
                     r_result = self.type_follow_in_callbacks(m_name, base_obj, default_args_node)
-                    if r_result is not None:
-                        return_results.append(r_result)
 
                 # If we have a good answer, we can skip all this next stuff.
                 if len(return_results) > 0 and return_results[-1].full_type_resolution:
                     break
-
-            # If we got nothing, then we really do not know what is going on.
-            if len(return_results) == 0:
-                if obj_type != Any:
-                    self._found_types[node] = Any
-                    logging.getLogger(__name__).warning(
-                        f"Method {r_node.func.attr} not " f"found on object {obj_type}"
-                    )
-                return_results.append(
-                    _MethodTypeReturnInfo(
-                        node=r_node, return_type=Any, full_type_resolution=True, obj_info=None
-                    )
-                )
-
-            # See if we fully processed the call. If not, and there is a lambda, then
-            # we need a warning here.
-            if not any(r.full_type_resolution for r in return_results):
-                if any(isinstance(a, ast.Lambda) for a in r_node.args):  # type: ignore
-                    logging.getLogger(__name__).warning(
-                        f"Lambda argument in {m_name} was not type followed. Class"
-                        f" containing {m_name} should be corrected."
-                    )
 
             # Next, we'll do type resolution here
             best_result = return_results[-1]
