@@ -45,8 +45,8 @@ def make_args_unique(a: ast.Lambda) -> ast.Lambda:
     class replace_args(ast.NodeTransformer):
         def __init__(self):
             ast.NodeTransformer.__init__(self)
-            self._arg_stack: List[Tuple[str, str]] = []
             self._seen_lambda = False
+            self._arg_stack: List[Tuple[str, str]] = []
 
         def visit_Lambda(self, node: ast.Lambda) -> ast.Lambda:
             if self._seen_lambda:
