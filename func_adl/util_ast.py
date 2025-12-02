@@ -134,7 +134,6 @@ if sys.version_info >= (3, 9):
             kw_defaults=[],
             defaults=[],
         )
-        call_lambda = ast.Lambda(args=ast_args, body=l_expr)
 
         return call_lambda
 
