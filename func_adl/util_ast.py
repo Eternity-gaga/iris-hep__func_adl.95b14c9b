@@ -397,6 +397,7 @@ def _get_sourcelines(f: Callable) -> Tuple[List[str], int]:
 
 
 class _line_string_reader:
+
     def __init__(self, lines: List[str], initial_line: int):
         """Create a readline like interface for a list of strings.
         Uses the usual readline semantics, so that the cursor is
@@ -406,8 +407,8 @@ class _line_string_reader:
             lines (List[str]): All the lines of the file
             initial_line (int): The next line to be read
         """
-        self._lines = lines
-        self._current_line = initial_line
+        self.lines = lines
+        self.current_line = initial_line
 
     def readline(self) -> str:
         """Read the next line from the array. If we are off the
@@ -416,11 +417,11 @@ class _line_string_reader:
         Returns:
             Optional[str]: The next line in the file.
         """
-        if self._current_line >= len(self._lines):
+        if self.current_line >= len(self.lines):
             return ""
-        else:
-            self._current_line += 1
-            return self._lines[self._current_line - 1]
+        line = self.lines[self.current_line]
+        self.current_line += 1
+        return line
 
 
 class _token_runner:
@@ -641,8 +642,7 @@ def _parse_source_for_lambda(
 
         if len(good_lambdas) > 1:
             raise ValueError(
-                "Found multiple calls on same line"
-                + ("" if caller_name is None else f" for {caller_name}")
+                "Found multiple calls on same line" + ("" if caller_name is None else f" for {caller_name}")
                 + " - split the calls across "
                 """lines or change lambda argument names so they are different. For example change:
                     df.Select(lambda x: x + 1).Select(lambda x: x + 2)
