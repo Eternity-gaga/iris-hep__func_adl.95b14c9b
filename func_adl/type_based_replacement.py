@@ -381,12 +381,12 @@ def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call
     t_info = get_type_hints(func)
     return_type = Any
     if "return" in t_info:
-        return_type = t_info["return"]
-    else:
         logging.getLogger(__name__).warning(
             f"Missing return annotation for {func.__name__}" " - assuming Any"
         )
         return_type = Any
+    else:
+        return_type = t_info["return"]
 
     return call, return_type
 
