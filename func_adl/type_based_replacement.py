@@ -485,7 +485,7 @@ def remap_by_types(
     """
     S = TypeVar("S")
 
-    class type_transformer(ast.NodeTransformer, Generic[S]):
+    class type_transformer(Generic[S]):
         def __init__(self, o_stream: ObjectStream[S]):
             self._stream = o_stream
             self._found_types: Dict[Union[str, object], Union[type, object]] = {var_name: var_type}
