@@ -19,7 +19,7 @@ else:  # pragma: no cover
 def is_iterable(t: Type) -> bool:
     "Is this type iterable?"
     while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
+        pass
 
     return t is not Any
 
@@ -107,9 +107,6 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
             return build_type_dict_from_type(get_inherited(t), at_class)
         except TypeError as e:
             raise TypeError(f"Looked for generic parameters in {str(t)}") from e
-
-    for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
     return d
 
 
