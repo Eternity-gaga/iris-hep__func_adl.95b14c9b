@@ -70,17 +70,17 @@ def get_inherited(t: Type) -> Type:
 
 
 def unwrap_iterable(t: Type) -> Type:
-    "Unwrap an iterable type"
+    assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
+
+    a = get_args(t)
+
+    if t == Any:
+        return Any  # type: ignore
     # Try to find an iterable in the history somehow
 
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
-
-    if t == Any:
-        return Any  # type: ignore
-
-    a = get_args(t)
-    assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
+    "Unwrap an iterable type"
     return a[0]
 
 
@@ -173,7 +173,6 @@ def resolve_type_vars(
 
 def get_class_name(t: Type) -> str:
     "Return a name of a class (parameterized if this is a generic)"
-    n = getattr(t, "_name", None)
     if n is not None:
         return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
 
