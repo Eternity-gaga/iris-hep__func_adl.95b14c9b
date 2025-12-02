@@ -70,14 +70,21 @@ def remove_empty_metadata(a: ast.AST) -> ast.AST:
 
     class _cleaner(ast.NodeTransformer):
         def visit_Call(self, node: ast.Call):
-            n = self.generic_visit(node)
-            assert isinstance(n, ast.Call)
-            if isinstance(n.func, ast.Name) and n.func.id == "MetaData":
-                if len(n.args) == 2:
-                    d = ast.literal_eval(n.args[1])
-                    if isinstance(d, dict) and len(d) == 0:
-                        return n.args[0]
-            return n
+            """Check for empty MetaData calls and remove them. For non-empty or non-MetaData calls,
+            let the parent class handle them.
+
+            Args:
+                node (ast.Call): The call node to process
+
+            Returns:
+                ast.AST: The processed node (either the inner expression for empty MetaData,
+                or the original node)
+            """
+            if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
+                # Check if the metadata is empty (second argument is empty dict)
+                if len(node.args) >= 2 and isinstance(node.args[1], ast.Dict) and len(node.args[1].keys) == 0:
+                    return self.visit(node.args[0])
+            return super().visit_Call(node)
 
     return _cleaner().visit(a)
 
