@@ -12,11 +12,10 @@ class _extract_metadata(FuncADLNodeTransformer):
     """
 
     def __init__(self):
-        super().__init__()
-        self._metadata = []
+        self._metadata: List[Dict[str, str]] = []
 
     @property
-    def metadata(self) -> List[Dict[str, str]]:
+    def metadata(self) ->List[Dict[str, str]]:
         """Returns the metadata found while scanning expressions
         in the order it was encountered.
 
@@ -35,10 +34,18 @@ class _extract_metadata(FuncADLNodeTransformer):
         Returns:
             ast.AST: The ast without the call node (if need be).
         """
+        # Check if this is a MetaData call
         if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
-            self._metadata.append(ast.literal_eval(node.args[1]))
-            return self.visit(node.args[0])
-        return super().visit_Call(node)
+            # Extract the metadata dictionary
+            if len(node.args) == 2:
+                metadata_dict = ast.literal_eval(node.args[1])
+                if isinstance(metadata_dict, dict):
+                    self._metadata.append(metadata_dict)
+                    # Return the first argument (the expression being wrapped)
+                    return self.visit(node.args[0])
+        
+        # Not a MetaData call, process normally
+        return self.generic_visit(node)
 
 
 def extract_metadata(a: ast.AST) -> Tuple[ast.AST, List[Dict[str, str]]]:
@@ -95,7 +102,7 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
 
     class _finder(ast.NodeVisitor):
         def __init__(self):
-            self.ds: Optional[ast.Call] = None
+            """TODO: Implement this function"""
             self._found = None
 
         @property
