@@ -778,9 +778,9 @@ def remap_by_types(
 
             # Get the parameters from the subscript
             if isinstance(slice, ast.Index):
-                parameters = ast.literal_eval(slice.value)  # type: ignore
-            else:
                 parameters = ast.literal_eval(slice)
+            else:
+                parameters = ast.literal_eval(slice.value)  # type: ignore
 
             # rebuild the expression, removing the slice operation and turning this into a
             # "normal" call.
@@ -879,12 +879,12 @@ def remap_by_types(
             if t_true == t_false:
                 final_type = t_true
             elif t_true in [int, float, Any] and t_false in [int, float, Any]:
-                final_type = float
-            else:
                 raise ValueError(
                     f"IfExp branches have different types: {t_true} and {t_false}"
                     " - must be compatible"
                 )
+            else:
+                final_type = float
             self._found_types[node] = final_type
             self._found_types[t_node] = final_type
             return t_node
@@ -917,10 +917,10 @@ def remap_by_types(
             if node.id in self._found_types:
                 self._found_types[node] = self._found_types[node.id]
             elif node.id in _global_functions:
-                self._found_types[node] = Callable
-            else:
                 logging.getLogger(__name__).warning(f"Unknown type for name {node.id}")
                 self._found_types[node] = Any
+            else:
+                self._found_types[node] = Callable
             return node
 
         def visit_Dict(self, node: ast.Dict) -> Any:
