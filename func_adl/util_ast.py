@@ -314,9 +314,19 @@ def rewrite_func_as_lambda(f: ast.FunctionDef) -> ast.Lambda:
 
 class _rewrite_captured_vars(ast.NodeTransformer):
     def __init__(self, cv: inspect.ClosureVars):
-        self._lookup_dict: Dict[str, Any] = dict(cv.nonlocals)
+        """Initialize the transformer with closure variables.
+    
+        Args:
+            cv: Closure variables that will be used to rewrite captured variables
+        """
+        self._cv = cv
+        self._ignore_stack = []  # Stack of argument names to ignore
+        # Create lookup dict for non-callable, non-module captured variables
+        self._lookup_dict = {}
         self._lookup_dict.update(cv.globals)
-        self._ignore_stack = []
+        self._lookup_dict.update(cv.nonlocals)
+        self._lookup_dict.update(cv.builtins)
+        self._lookup_dict.update(cv.unbound)
 
     def visit_Name(self, node: ast.Name) -> Any:
         if self.is_arg(node.id):
