@@ -371,9 +371,7 @@ def _realign_indent(s: str) -> str:
     Returns:
         str: Unindent string
     """
-    lines = s.split("\n")
     spaces = len(lines[0]) - len(lines[0].lstrip())
-    stripped_lines = [ln[spaces:] for ln in lines]
     while len(stripped_lines) > 0 and stripped_lines[-1].strip() == "":
         stripped_lines.pop()
     return "\n".join(stripped_lines)
