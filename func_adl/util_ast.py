@@ -112,7 +112,7 @@ def lambda_call(args: Union[str, List[str]], lam: Union[ast.Lambda, ast.Module])
 
 if sys.version_info >= (3, 9):
 
-    def lambda_build(args: Union[str, List[str]], l_expr: ast.AST) -> ast.Lambda:
+    def lambda_build(args: Union[str, List[str]], l_expr: ast.AST) ->ast.Lambda:
         """
         Given a named argument(s), and an expression, build a `Lambda` AST node.
 
@@ -124,14 +124,16 @@ if sys.version_info >= (3, 9):
         Returns:
             The `Lambda` AST node.
         """
-        if type(args) is str:
+        if isinstance(args, str):
             args = [args]
 
         ast_args = ast.arguments(
             posonlyargs=[],
-            args=[ast.arg(arg=x) for x in args],
+            vararg=None,
+            args=[ast.arg(arg=x, annotation=None) for x in args],
             kwonlyargs=[],
             kw_defaults=[],
+            kwarg=None,
             defaults=[],
         )
         call_lambda = ast.Lambda(args=ast_args, body=l_expr)
