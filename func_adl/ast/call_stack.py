@@ -46,12 +46,15 @@ class stack_frame:
     """
 
     def __init__(self, arg_stack):
-        self._arg_stack = arg_stack
+        """TODO: Implement this function"""
+        self.arg_stack = arg_stack
 
     def __enter__(self):
-        self._arg_stack.push_stack_frame()
-        return None
+        """TODO: Implement this function"""
+        self.arg_stack.push_stack_frame()
+        return self
 
     def __exit__(self, type, value, traceback):
-        self._arg_stack.pop_stack_frame()
+        """TODO: Implement this function"""
+        self.arg_stack.pop_stack_frame()
         return None
