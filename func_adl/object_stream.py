@@ -37,15 +37,114 @@ class ReturnedDataPlaceHolder:
     pass
 
 
-def _local_simplification(a: ast.Lambda) -> ast.Lambda:
+def _local_simplification(a: ast.Lambda) ->ast.Lambda:
     """Simplify the AST by removing unnecessary statements and
     syntatic sugar
     """
-    from func_adl.ast.syntatic_sugar import resolve_syntatic_sugar
+    # Create a deep copy to avoid modifying the original
+    simplified = copy.deepcopy(a)
+    
+    # Simplify the body of the lambda
+    simplified.body = _simplify_node(simplified.body)
+    
+    return simplified
 
-    r = resolve_syntatic_sugar(a)
-    assert isinstance(r, ast.Lambda), "resolve_syntatic_sugar must return a lambda"
-    return r
+def _simplify_node(node: ast.AST) -> ast.AST:
+    """Recursively simplify a single AST node"""
+    if isinstance(node, ast.BinOp):
+        # Try constant folding for binary operations
+        if isinstance(node.left, ast.Constant) and isinstance(node.right, ast.Constant):
+            try:
+                left_val = node.left.value
+                right_val = node.right.value
+                if isinstance(node.op, ast.Add):
+                    return ast.Constant(value=left_val + right_val)
+                elif isinstance(node.op, ast.Sub):
+                    return ast.Constant(value=left_val - right_val)
+                elif isinstance(node.op, ast.Mult):
+                    return ast.Constant(value=left_val * right_val)
+                elif isinstance(node.op, ast.Div):
+                    return ast.Constant(value=left_val / right_val)
+                # Add more operations as needed
+            except:
+                pass  # If constant folding fails, return the original node
+        
+        # Simplify the operands
+        node.left = _simplify_node(node.left)
+        node.right = _simplify_node(node.right)
+        return node
+    
+    elif isinstance(node, ast.UnaryOp):
+        # Simplify unary operations
+        node.operand = _simplify_node(node.operand)
+        if isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant):
+            try:
+                return ast.Constant(value=-node.operand.value)
+            except:
+                pass
+        return node
+    
+    elif isinstance(node, ast.Compare):
+        # Simplify comparisons
+        node.left = _simplify_node(node.left)
+        for i in range(len(node.comparators)):
+            node.comparators[i] = _simplify_node(node.comparators[i])
+        return node
+    
+    elif isinstance(node, ast.BoolOp):
+        # Simplify boolean operations
+        for i in range(len(node.values)):
+            node.values[i] = _simplify_node(node.values[i])
+        return node
+    
+    elif isinstance(node, ast.Call):
+        # Simplify function calls
+        node.func = _simplify_node(node.func)
+        for i in range(len(node.args)):
+            node.args[i] = _simplify_node(node.args[i])
+        return node
+    
+    elif isinstance(node, ast.Attribute):
+        # Simplify attribute access
+        node.value = _simplify_node(node.value)
+        return node
+    
+    elif isinstance(node, ast.Subscript):
+        # Simplify subscripts
+        node.value = _simplify_node(node.value)
+        node.slice = _simplify_node(node.slice)
+        return node
+    
+    elif isinstance(node, ast.Name):
+        # Names can't be simplified further
+        return node
+    
+    elif isinstance(node, ast.Constant):
+        # Constants are already simplified
+        return node
+    
+    elif isinstance(node, ast.Tuple):
+        # Simplify tuple elements
+        for i in range(len(node.elts)):
+            node.elts[i] = _simplify_node(node.elts[i])
+        return node
+    
+    elif isinstance(node, ast.List):
+        # Simplify list elements
+        for i in range(len(node.elts)):
+            node.elts[i] = _simplify_node(node.elts[i])
+        return node
+    
+    elif isinstance(node, ast.Dict):
+        # Simplify dict keys and values
+        for i in range(len(node.keys)):
+            if node.keys[i] is not None:
+                node.keys[i] = _simplify_node(node.keys[i])
+            node.values[i] = _simplify_node(node.values[i])
+        return node
+    
+    # For any other node type, return as-is
+    return node
 
 
 class ObjectStream(Generic[T]):
