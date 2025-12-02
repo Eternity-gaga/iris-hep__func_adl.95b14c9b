@@ -580,8 +580,3 @@ def _get_value_from_index(arg: Union[ast.Num, ast.Constant, ast.Index, ast.Str])
         if isinstance(a, ast.Str):
             return a.s
         return None
-
-    if isinstance(arg, ast.Index):
-        return extract(arg.value)  # type: ignore
-    else:
-        return extract(arg)
