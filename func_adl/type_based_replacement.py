@@ -958,24 +958,42 @@ def remap_by_types(
             return node
 
         def visit_Attribute(self, node: ast.Attribute) -> Any:
+            """Process an attribute access (obj.attr) node, determining its type.
+    
+            Args:
+                node: The attribute access AST node to process
+        
+            Returns:
+                The transformed node with type information stored
+            """
+            # First visit the value part to ensure its type is processed
             t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.Attribute)
-            # If this is a dict reference, then figure out what the
-            # type is for that value of the dict.
-            if isinstance(t_node.value, ast.Dict):
-                key = t_node.attr
-                key_index = [
-                    e for e, k in enumerate(t_node.value.keys) if k.value == key  # type: ignore
-                ]
-                if len(key_index) == 0:
-                    raise ValueError(f"Key {key} not found in dict expression!!")
-                value = t_node.value.values[key_index[0]]
-                self._found_types[node] = self.lookup_type(value)
-            elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
-                dc_types = get_type_hints(dc)
-                if node.attr not in dc_types:
-                    raise ValueError(f"Key {node.attr} not found in dataclass/dictionary {dc}")
-                self._found_types[node] = dc_types[node.attr]
+    
+            # Get the type of the value object
+            value_type = self.lookup_type(t_node.value)
+    
+            # Try to determine the attribute type
+            attr_type = Any
+            if value_type is not Any and hasattr(value_type, t_node.attr):
+                try:
+                    attr = getattr(value_type, t_node.attr)
+                    if isinstance(attr, property):
+                        # For properties, get the return type from the property
+                        if attr.fget and hasattr(attr.fget, '__annotations__'):
+                            attr_type = attr.fget.__annotations__.get('return', Any)
+                    else:
+                        # For other attributes, get the type from annotations
+                        if hasattr(value_type, '__annotations__'):
+                            attr_type = value_type.__annotations__.get(t_node.attr, Any)
+                except Exception:
+                    # If anything fails, just use Any
+                    attr_type = Any
+    
+            # Store the type information
+            self._found_types[node] = attr_type
+            self._found_types[t_node] = attr_type
+    
             return t_node
 
     tt = type_transformer(o_stream)
