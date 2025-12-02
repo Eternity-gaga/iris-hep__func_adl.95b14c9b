@@ -29,9 +29,8 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
     """
 
     class syntax_transformer(ast.NodeTransformer):
-        def resolve_generator(
-            self, lambda_body: ast.AST, generators: List[ast.comprehension], node: ast.AST
-        ) -> ast.AST:
+        def resolve_generator(self, lambda_body: ast.AST, generators: List[ast.
+            comprehension], node: ast.AST) ->ast.AST:
             """Translate a list comprehension or a generator to Select statements.
 
             `[j.pt() for j in jets] -> jets.Select(lambda j: j.pt())`
@@ -44,37 +43,28 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             Returns:
                 ast.AST: The reformed ast (untouched if no expression detected)
             """
-            a = node
-            for c in reversed(generators):
-                target = c.target
-                if not isinstance(target, ast.Name):
-                    raise ValueError(
-                        f"Comprehension variable must be a name, but found {target}"
-                        f" - {unparse_ast(node)}."
-                    )
-                if c.is_async:
-                    raise ValueError(f"Comprehension can't be async - {unparse_ast(node)}.")
-                source_collection = c.iter
-
-                # Turn the if clauses into Where statements
-                for a_if in c.ifs:
-                    where_function = lambda_build(target.id, a_if)
-                    source_collection = ast.Call(
-                        func=ast.Attribute(attr="Where", value=source_collection, ctx=ast.Load()),
-                        args=[where_function],
-                        keywords=[],
-                    )
-
-                lambda_function = lambda_build(target.id, lambda_body)
-                a = ast.Call(
-                    func=ast.Attribute(attr="Select", value=source_collection, ctx=ast.Load()),
-                    args=[lambda_function],
-                    keywords=[],
-                )
-
-                # In case we have chained comprehensions
-                lambda_body = a
-            return a
+            if len(generators) != 1:
+                return node
+    
+            gen = generators[0]
+            if gen.ifs:
+                return node
+    
+            # Create the lambda expression
+            lambda_expr = lambda_build(gen.target, lambda_body)
+    
+            # Create the Select call
+            select_call = ast.Call(
+                func=ast.Attribute(
+                    value=gen.iter,
+                    attr='Select',
+                    ctx=ast.Load()
+                ),
+                args=[lambda_expr],
+                keywords=[]
+            )
+    
+            return select_call
 
         def visit_ListComp(self, node: ast.ListComp) -> Any:
             "Translate a list comprehension into a Select statement"
