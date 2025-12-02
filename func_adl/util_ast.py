@@ -532,12 +532,6 @@ def _get_lambda_in_stream(
         Tuple[Optional[ast.Lambda], bool]: The compiled into an ast lambda, and whether or
         not we saw a newline
     """
-
-    # Now, move forward until we find the end of the lambda expression.
-    # We are expecting this lambda as part of a argument, so we are going to look
-    # for a comma or a closing paren.
-    accumulated_tokens = [start_token]
-    saw_new_line = False
     for t in t_stream.tokens_till({tokenize.OP: [",", ")"]}):
         accumulated_tokens.append(t)
         if t.type == tokenize.NEWLINE or t.string == "\n":
