@@ -43,10 +43,6 @@ def get_inherited(t: Type) -> Type:
     """
     if hasattr(t, "__orig_bases__"):
         base_classes = getattr(t, "__orig_bases__", None)
-    elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
-    else:
-        return Any  # type: ignore
 
     r = base_classes[0]  # type: ignore
 
@@ -129,10 +125,6 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         The resolved type (a copy leaving `t` untouched) if TypeVar's are filled in
         The type if no substitution is required.
     """
-    if isinstance(t, TypeVar):
-        if t.__name__ in parameters:
-            return parameters[t.__name__]
-        return None
 
     template_params = getattr(t, "__parameters__", None)
     if template_params is not None and (len(template_params) > 0):
