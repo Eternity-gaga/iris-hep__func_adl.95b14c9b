@@ -198,7 +198,7 @@ else:  # pragma: no cover
         return call_lambda
 
 
-def lambda_body_replace(lam: ast.Lambda, new_expr: ast.AST) -> ast.Lambda:
+def lambda_body_replace(lam: ast.Lambda, new_expr: ast.AST) ->ast.Lambda:
     """
     Return a new lambda function that has new_expr as the body rather than the old one.
     Otherwise, everything is the same.
@@ -211,13 +211,7 @@ def lambda_body_replace(lam: ast.Lambda, new_expr: ast.AST) -> ast.Lambda:
         new_lam: New lambda that looks just like the old one, other than the expression is new. If
         the old one was an ast.Module, so will this one be.
     """
-    if type(lam) is not ast.Lambda:
-        raise Exception(
-            f"Attempt to get lambda expression body from {type(lam)}, " "which is not a lambda."
-        )
-
-    new_lam = ast.Lambda(lam.args, new_expr)
-    return new_lam
+    return ast.Lambda(args=lam.args, body=new_expr)
 
 
 def lambda_assure(east: ast.AST, nargs: Optional[int] = None):
