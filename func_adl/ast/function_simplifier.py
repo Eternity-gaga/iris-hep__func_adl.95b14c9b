@@ -248,7 +248,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         return new_selectmany
 
     def call_SelectMany(self, node: ast.Call, args: List[ast.AST]):
-        r"""
+        """
         Transformation #1:
         seq.SelectMany(x: f(x)).SelectMany(y: f(y))
         => SelectMany(SelectMany(seq, x: f(x)), y: f(y))
@@ -266,15 +266,18 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         Transformation #3:
         seq.Where(x: f(x)).SelectMany(y: g(y))
         """
+        source = args[0]
         selection = args[1]
         assert isinstance(selection, ast.Lambda)
-        parent_select = self.visit(args[0])
-        if is_call_of(parent_select, "SelectMany"):
-            return self.visit_SelectMany_of_SelectMany(parent_select, selection)
-        elif is_call_of(parent_select, "Select"):
-            return self.visit_SelectMany_of_Select(parent_select, selection)
+
+        parent_selectmany = self.visit(source)
+        if is_call_of(parent_selectmany, "SelectMany"):
+            return self.visit_SelectMany_of_SelectMany(parent_selectmany, selection)
+        elif is_call_of(parent_selectmany, "Select"):
+            return self.visit_SelectMany_of_Select(parent_selectmany, selection)
         else:
-            return function_call("SelectMany", [parent_select, self.visit(selection)])
+            sel = self.visit(selection)
+            return function_call("SelectMany", [parent_selectmany, sel])
 
     def visit_Where_of_Where(self, parent: ast.Call, filter: ast.Lambda):
         """
