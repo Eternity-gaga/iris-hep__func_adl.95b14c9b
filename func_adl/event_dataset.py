@@ -78,8 +78,6 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
                 raise Exception("AST Query has more than one EventDataset in it!")
             self.ds = node
             return node
-
-    ds_f = ds_finder()
     ds_f.visit(a)
 
     if ds_f.ds is None:

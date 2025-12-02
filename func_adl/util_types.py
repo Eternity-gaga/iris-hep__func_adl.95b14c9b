@@ -18,8 +18,6 @@ else:  # pragma: no cover
 
 def is_iterable(t: Type) -> bool:
     "Is this type iterable?"
-    while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
 
     return t is not Any
 
@@ -44,9 +42,9 @@ def get_inherited(t: Type) -> Type:
     if hasattr(t, "__orig_bases__"):
         base_classes = getattr(t, "__orig_bases__", None)
     elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
-    else:
         return Any  # type: ignore
+    else:
+        base_classes = t.__origin__.__orig_bases__
 
     r = base_classes[0]  # type: ignore
 
@@ -133,10 +131,7 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         if t.__name__ in parameters:
             return parameters[t.__name__]
         return None
-
-    template_params = getattr(t, "__parameters__", None)
     if template_params is not None and (len(template_params) > 0):
-        resolved_params = [_resolve_type(p, parameters) for p in template_params]
         if None in resolved_params:
             return None
         return t[tuple(resolved_params)]
