@@ -511,8 +511,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         Move [] past a First()
         seq.First()[0] => seq.Select(j: j[0]).First()
         """
-        v = self.visit(node.value)
-        s = self.visit(node.slice)
         if type(v) is ast.Tuple:
             return self.visit_Subscript_Tuple(v, s)
         if type(v) is ast.List:
