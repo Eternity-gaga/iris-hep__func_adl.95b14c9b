@@ -46,7 +46,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             """
             a = node
             for c in reversed(generators):
-                target = c.target
                 if not isinstance(target, ast.Name):
                     raise ValueError(
                         f"Comprehension variable must be a name, but found {target}"
@@ -71,9 +70,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                     args=[lambda_function],
                     keywords=[],
                 )
-
-                # In case we have chained comprehensions
-                lambda_body = a
             return a
 
         def visit_ListComp(self, node: ast.ListComp) -> Any:
