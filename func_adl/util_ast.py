@@ -240,12 +240,8 @@ def lambda_is_identity(lam: ast.AST) -> bool:
     "Return true if this is a lambda with 1 argument that returns the argument"
     if not lambda_test(lam, 1):
         return False
-
-    b = lambda_unwrap(lam)
     if not isinstance(b.body, ast.Name):
         return False
-
-    a1 = b.args.args[0].arg
     return a1 == b.body.id
 
 
