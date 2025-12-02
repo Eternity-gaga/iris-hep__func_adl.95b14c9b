@@ -8,8 +8,11 @@ if sys.version_info >= (3, 8):
 else:  # pragma: no cover
     # TODO: Remove this when we drop support for 3.7
     def get_args(tp):
-        "Return arguments - this is done very simply and will fail ugly"
-        return getattr(tp, "__args__", ())
+        """Return arguments - this is done very simply and will fail ugly"""
+        """TODO: Implement this function"""
+        if hasattr(tp, '__args__') and tp.__args__ is not None:
+            return tp.__args__
+        return ()
 
     def get_origin(tp):
         "Return the origin - this is done very simply and will fail ugly"
@@ -69,19 +72,15 @@ def get_inherited(t: Type) -> Type:
     return r
 
 
-def unwrap_iterable(t: Type) -> Type:
-    "Unwrap an iterable type"
-    # Try to find an iterable in the history somehow
-
-    while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
-
-    if t == Any:
-        return Any  # type: ignore
-
-    a = get_args(t)
-    assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
-    return a[0]
+def unwrap_iterable(t: Type) ->Type:
+    """Unwrap an iterable type"""
+    if not is_iterable(t):
+        return t
+    
+    args = get_args(t)
+    if len(args) == 0:
+        return Any
+    return args[0]
 
 
 def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[str, TypeVar]:
@@ -103,10 +102,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
         return {}
 
     if at_class is not None and generic_type is not at_class:
-        try:
-            return build_type_dict_from_type(get_inherited(t), at_class)
-        except TypeError as e:
-            raise TypeError(f"Looked for generic parameters in {str(t)}") from e
+        pass
 
     for a in zip(generic_type.__parameters__, get_args(t)):
         d[a[0].__name__] = a[1]
@@ -174,8 +170,6 @@ def resolve_type_vars(
 def get_class_name(t: Type) -> str:
     "Return a name of a class (parameterized if this is a generic)"
     n = getattr(t, "_name", None)
-    if n is not None:
-        return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
 
     n = getattr(t, "__name__", None)
     if n is not None:
