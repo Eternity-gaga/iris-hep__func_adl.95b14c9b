@@ -915,7 +915,7 @@ def remap_by_types(
 
         def visit_Name(self, node: ast.Name) -> ast.Name:
             if node.id in self._found_types:
-                self._found_types[node] = self._found_types[node.id]
+                pass
             elif node.id in _global_functions:
                 self._found_types[node] = Callable
             else:
