@@ -836,24 +836,29 @@ def remap_by_types(
             return t_node
 
         def visit_BinOp(self, node: ast.BinOp) -> Any:
-            t_node = super().generic_visit(node)
-            assert isinstance(t_node, ast.BinOp)
-            t_left = self.lookup_type(t_node.left)
-            t_right = self.lookup_type(t_node.right)
-
-            if (t_left == Any) or (t_right == Any):
-                self._found_types[node] = Any
-                self._found_types[t_node] = Any
-            elif (t_left == float) or (t_right == float):
-                self._found_types[node] = float
-                self._found_types[t_node] = float
-            elif isinstance(node.op, ast.Div):
-                self._found_types[node] = float
-                self._found_types[t_node] = float
+            t_node = self.generic_visit(node)
+            left_type = self.lookup_type(node.left)
+            right_type = self.lookup_type(node.right)
+    
+            # Determine result type based on operation and operand types
+            if isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod)):
+                # Numeric operations
+                if left_type in (int, float) and right_type in (int, float):
+                    result_type = float if float in (left_type, right_type) else int
+                else:
+                    result_type = Any
+            elif isinstance(node.op, (ast.BitAnd, ast.BitOr, ast.BitXor)):
+                # Bitwise operations
+                result_type = int if left_type == int and right_type == int else Any
+            elif isinstance(node.op, (ast.LShift, ast.RShift)):
+                # Shift operations
+                result_type = left_type if left_type == int and right_type == int else Any
             else:
-                self._found_types[node] = int
-                self._found_types[t_node] = int
-
+                # Unknown operation
+                result_type = Any
+    
+            self._found_types[node] = result_type
+            self._found_types[t_node] = result_type
             return t_node
 
         def visit_BoolOp(self, node: ast.BoolOp) -> Any:
