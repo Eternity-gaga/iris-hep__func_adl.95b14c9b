@@ -543,9 +543,9 @@ def remap_by_types(
             if len(call_node.args) == 0:
                 r = call_method()
             elif len(call_node.args) == 1:
-                r = call_method(call_node.args[0])
-            else:
                 return None
+            else:
+                r = call_method(call_node.args[0])
 
             # Make sure we have the right type
             if hasattr(r, "query_ast"):
