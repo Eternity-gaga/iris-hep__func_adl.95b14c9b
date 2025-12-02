@@ -331,10 +331,28 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         return node
 
     def visit_Lambda(self, node: ast.Lambda) -> Any:
-        self._ignore_stack.append([a.arg for a in node.args.args])
-        v = super().generic_visit(node)
+        """Process a lambda node by tracking its arguments and visiting its body.
+    
+        Args:
+            node: The lambda AST node to process
+        
+        Returns:
+            The processed lambda node with any captured variables rewritten
+        """
+        # Push current lambda's argument names onto ignore stack
+        arg_names = [arg.arg for arg in node.args.args]
+        self._ignore_stack.append(arg_names)
+    
+        # Visit the body to process captured variables
+        new_body = self.visit(node.body)
+    
+        # Pop the argument names off the stack
         self._ignore_stack.pop()
-        return v
+    
+        # Return new node if body changed, otherwise original
+        if new_body is not node.body:
+            return ast.Lambda(args=node.args, body=new_body)
+        return node
 
     def is_arg(self, a_name: str) -> bool:
         "If the arg is on the stack, then return true"
