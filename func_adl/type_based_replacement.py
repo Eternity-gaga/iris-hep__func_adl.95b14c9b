@@ -776,12 +776,6 @@ def remap_by_types(
                     "func_adl_parameterize d_call. Malformed object or usage."
                 )
 
-            # Get the parameters from the subscript
-            if isinstance(slice, ast.Index):
-                parameters = ast.literal_eval(slice.value)  # type: ignore
-            else:
-                parameters = ast.literal_eval(slice)
-
             # rebuild the expression, removing the slice operation and turning this into a
             # "normal" call.
             t_node = ast.Call(func, node.args, node.keywords)
