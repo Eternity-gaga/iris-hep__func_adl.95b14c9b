@@ -902,14 +902,11 @@ def remap_by_types(
                         f"Slices must be indexable constants only - {ast.dump(slice)} is not "
                         "valid."
                     )
-                index = slice.value
                 if len(t_node.value.elts) <= index:
                     raise ValueError(f"Index {index} out of range for {ast.dump(node.value)}")
-                self._found_types[node] = self.lookup_type(t_node.value.elts[index])
                 self._found_types[t_node] = self.lookup_type(t_node.value.elts[index])
             else:
                 inner_type = unwrap_iterable(self.lookup_type(t_node.value))
-                self._found_types[node] = inner_type
                 self._found_types[t_node] = inner_type
             return t_node
 
