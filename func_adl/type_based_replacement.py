@@ -958,7 +958,6 @@ def remap_by_types(
             return node
 
         def visit_Attribute(self, node: ast.Attribute) -> Any:
-            t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.Attribute)
             # If this is a dict reference, then figure out what the
             # type is for that value of the dict.
