@@ -945,8 +945,8 @@ def remap_by_types(
             self._found_types[node] = type(node.n)
             return node
 
-        def visit_Str(self, node: ast.Str) -> Any:  # pragma: no cover
-            "3.7 compatability"
+        def visit_Str(self, node: ast.Str) ->Any:
+            """3.7 compatability"""
             self._found_types[node] = str
             return node
 
