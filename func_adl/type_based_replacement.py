@@ -541,7 +541,7 @@ def remap_by_types(
 
             # Call it. We can only deal with a single argument here...
             if len(call_node.args) == 0:
-                r = call_method()
+                pass
             elif len(call_node.args) == 1:
                 r = call_method(call_node.args[0])
             else:
@@ -554,7 +554,6 @@ def remap_by_types(
                     self._stream = self._stream.MetaData(ast.literal_eval(md))
 
                 scan_for_metadata(r.query_ast, add_md)
-                call_node = fixup_ast_from_modifications(r.query_ast, call_node)
                 return call_node, Iterable[r.item_type]  # type: ignore
 
             return call_node, r
