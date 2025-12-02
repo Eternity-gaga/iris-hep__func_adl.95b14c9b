@@ -395,33 +395,34 @@ def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Cal
     "Update the ast, if needed, with modifications"
 
     class arg_fixer(ast.NodeVisitor):
+
         def __init__(self, old_copy):
+            """Initialize with the original AST call node to be fixed"""
             self._old_copy = old_copy
             self._new_copy = None
 
         @property
         def redone_ast(self) -> ast.Call:
-            if self._new_copy is not None:
-                return self._new_copy
-            assert self._old_copy is not None
-            return self._old_copy
+            """Return the fixed AST call node"""
+            return self._new_copy if self._new_copy is not None else self._old_copy
 
-        def _update_copy(self):
-            if self._new_copy is None:
-                self._new_copy = copy.copy(self._old_copy)
-                self._old_copy = None
+        def _update_copy(self, node: ast.Call):
+            """Update the arguments in the original call with those from the transformed node"""
+            if not isinstance(node, ast.Call):
+                return
+
+            # Create a copy of the original call
+            self._new_copy = copy.copy(self._old_copy)
+        
+            # Update the arguments from the transformed node
+            self._new_copy.args = node.args
+            self._new_copy.keywords = node.keywords
 
         def visit_Call(self, node: ast.Call):
+            """Visit call nodes and update matching calls"""
+            if hasattr(node, '_old_ast') and node._old_ast == self._old_copy:
+                self._update_copy(node)
             self.generic_visit(node)
-            orig_ast = getattr(node, "_old_ast", None)
-            if orig_ast is None:
-                return node
-
-            self._update_copy()
-            n_old_args = len(orig_ast.args)
-            for a in node.args[n_old_args:]:
-                orig_ast.args.append(a)
-            orig_ast.func = node.func
 
     fixer = arg_fixer(original_ast)
     fixer.visit(transformed_ast)
