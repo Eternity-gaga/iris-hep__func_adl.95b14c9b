@@ -236,17 +236,17 @@ def lambda_assure(east: ast.AST, nargs: Optional[int] = None):
     return east
 
 
-def lambda_is_identity(lam: ast.AST) -> bool:
-    "Return true if this is a lambda with 1 argument that returns the argument"
+def lambda_is_identity(lam: ast.AST) ->bool:
+    """Return true if this is a lambda with 1 argument that returns the argument"""
     if not lambda_test(lam, 1):
         return False
-
-    b = lambda_unwrap(lam)
-    if not isinstance(b.body, ast.Name):
+    
+    lb = lambda_unwrap(lam)
+    if not isinstance(lb.body, ast.Name):
         return False
-
-    a1 = b.args.args[0].arg
-    return a1 == b.body.id
+    
+    arg_name = lb.args.args[0].arg
+    return lb.body.id == arg_name
 
 
 def lambda_is_true(lam: ast.AST) -> bool:
