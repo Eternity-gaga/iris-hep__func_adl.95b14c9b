@@ -65,19 +65,21 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
     """
 
     class ds_finder(ast.NodeVisitor):
+
         def __init__(self):
-            self.ds: Optional[ast.Call] = None
+            """Initialize the finder with no dataset found yet"""
+            self.ds = None
 
         def visit_Call(self, node: ast.Call):
-            if not isinstance(node.func, ast.Name):
-                return self.generic_visit(node)
-            if node.func.id != "EventDataset":
-                return self.generic_visit(node)
-
-            if self.ds is not None:
-                raise Exception("AST Query has more than one EventDataset in it!")
-            self.ds = node
-            return node
+            """Check if this call node is an EventDataset"""
+            if isinstance(node.func, ast.Name) and node.func.id == "EventDataset":
+                if self.ds is not None:
+                    raise Exception("Found more than one EventDataset in query")
+                self.ds = node
+                # Don't visit children of EventDataset since we found what we need
+                return
+            # Continue visiting other nodes
+            self.generic_visit(node)
 
     ds_f = ds_finder()
     ds_f.visit(a)
