@@ -392,8 +392,35 @@ def _get_sourcelines(f: Callable) -> Tuple[List[str], int]:
     Returns:
         List[str]: The source lines
     """
-    lines, start_line = inspect.findsource(f)
-    return lines, start_line
+    try:
+        # First try the standard inspect method
+        lines, line_num = inspect.getsourcelines(f)
+        return lines, line_num
+    except (TypeError, OSError):
+        # Handle lambda functions specially
+        if not hasattr(f, "__code__"):
+            raise ValueError(f"Cannot get source for {f}")
+
+        # Get the file and line number where lambda is defined
+        code = f.__code__
+        filename = code.co_filename
+        line_num = code.co_firstlineno
+
+        # Read the source file
+        try:
+            with open(filename, "r") as fh:
+                source_lines = fh.readlines()
+        except OSError:
+            raise ValueError(f"Cannot open source file {filename}")
+
+        # Find the lambda definition
+        lambda_line = line_num - 1  # convert to 0-based index
+        if lambda_line >= len(source_lines):
+            raise ValueError(f"Line number {line_num} out of range in {filename}")
+
+        # Return the line containing the lambda and surrounding context
+        # We return just the single line since lambdas are typically one line
+        return [source_lines[lambda_line]], line_num
 
 
 class _line_string_reader:
