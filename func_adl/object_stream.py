@@ -94,10 +94,9 @@ class ObjectStream(Generic[T]):
         clone._item_type = new_type
         return clone  # type: ignore
 
-    def SelectMany(
-        self, func: Union[str, ast.Lambda, Callable[[T], Iterable[S]]]
-    ) -> ObjectStream[S]:
-        r"""
+    def SelectMany(self, func: Union[str, ast.Lambda, Callable[[T], Iterable[S]]]
+        ) ->ObjectStream[S]:
+        """
         Given the current stream's object type is an array or other iterable, return
         the items in this objects type, one-by-one. This has the effect of flattening a
         nested array.
@@ -120,7 +119,6 @@ class ObjectStream(Generic[T]):
             self, _local_simplification(parse_as_ast(func, "SelectMany"))
         )
         check_ast(n_ast)
-
         return self.clone_with_new_ast(
             function_call("SelectMany", [n_stream.query_ast, cast(ast.AST, n_ast)]),
             unwrap_iterable(rtn_type),
