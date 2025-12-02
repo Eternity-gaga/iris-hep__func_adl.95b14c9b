@@ -171,10 +171,6 @@ class ObjectStream(Generic[T]):
               contains a lambda definition, or a python `ast` of type `ast.Lambda`.
         """
         from func_adl.type_based_replacement import remap_from_lambda
-
-        n_stream, n_ast, rtn_type = remap_from_lambda(
-            self, _local_simplification(parse_as_ast(filter, "Where"))
-        )
         check_ast(n_ast)
         if rtn_type != bool:
             raise ValueError(f"The Where filter must return a boolean (not {rtn_type})")
