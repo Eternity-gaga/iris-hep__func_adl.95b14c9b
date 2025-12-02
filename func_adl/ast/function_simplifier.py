@@ -527,8 +527,14 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         return ast.Subscript(v, s, ast.Load())
 
     def visit_Name(self, name_node):
-        "Do lookup and see if we should translate or not."
-        return self._arg_stack.lookup_name(name_node.id, default=name_node)
+        """Do lookup and see if we should translate or not."""
+        # Look up the name in the argument stack
+        replacement = self._arg_stack.lookup_name(name_node.id)
+        if replacement is not None:
+            # Return a deep copy to avoid modification of the original
+            return copy.deepcopy(replacement)
+        # If not found, return the original node
+        return name_node
 
     def visit_Attribute_Of_First(self, first: ast.AST, attr: str):
         """
