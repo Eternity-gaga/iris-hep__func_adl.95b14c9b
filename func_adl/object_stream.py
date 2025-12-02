@@ -80,7 +80,7 @@ class ObjectStream(Generic[T]):
         return self._item_type
 
     @property
-    def query_ast(self) -> ast.AST:
+    def query_ast(self) ->ast.AST:
         """Return the query `ast` that this `ObjectStream` represents
 
         Returns:
