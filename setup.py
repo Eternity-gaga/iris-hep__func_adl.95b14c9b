@@ -15,9 +15,6 @@ def _guard_python_version(max_python):
         except ImportError:
             pass
 
-    if version_module is None:
-        return
-
     current_python = version_module.parse(".".join(map(str, sys.version_info[:3])))
     max_python = version_module.parse(max_python)
 
