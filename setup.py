@@ -10,10 +10,7 @@ def _guard_python_version(max_python):
     try:
         from packaging import version as version_module
     except ImportError:
-        try:
-            from setuptools._vendor.packaging import version as version_module
-        except ImportError:
-            pass
+        pass
 
     if version_module is None:
         return
