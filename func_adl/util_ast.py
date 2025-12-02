@@ -124,8 +124,6 @@ if sys.version_info >= (3, 9):
         Returns:
             The `Lambda` AST node.
         """
-        if type(args) is str:
-            args = [args]
 
         ast_args = ast.arguments(
             posonlyargs=[],
