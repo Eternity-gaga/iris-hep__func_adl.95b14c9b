@@ -563,7 +563,8 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         return ast.Attribute(value=visited_value, attr=node.attr, ctx=ast.Load())
 
 
-def _get_value_from_index(arg: Union[ast.Num, ast.Constant, ast.Index, ast.Str]) -> Optional[int]:
+def _get_value_from_index(arg: Union[ast.Num, ast.Constant, ast.Index, ast.Str]
+    ) ->Optional[int]:
     """Deal with 3.7, and 3.8 differences in how indexing for list and tuple
     subscripts is handled.
 
@@ -571,17 +572,18 @@ def _get_value_from_index(arg: Union[ast.Num, ast.Constant, ast.Index, ast.Str])
         arg (Union[ast.Num, ast.Constant, ast.Index]): Input ast to extract an index from.
                                                        Hopefully.
     """
-
-    def extract(a: Union[ast.Num, ast.Constant]) -> Optional[int]:
-        if isinstance(a, ast.Num):
-            return cast(int, a.n)
-        if isinstance(a, ast.Constant):
-            return a.value
-        if isinstance(a, ast.Str):
-            return a.s
-        return None
-
     if isinstance(arg, ast.Index):
-        return extract(arg.value)  # type: ignore
-    else:
-        return extract(arg)
+        # Handle the case where it's wrapped in an Index node (Python 3.8)
+        return _get_value_from_index(arg.value)
+    elif isinstance(arg, ast.Num):
+        # Python 3.7 and earlier use Num nodes for numeric literals
+        return arg.n
+    elif isinstance(arg, ast.Constant):
+        # Python 3.8+ uses Constant nodes for literals
+        if isinstance(arg.value, int):
+            return arg.value
+        return None
+    elif isinstance(arg, ast.Str):
+        # Handle string literals (for dictionary keys)
+        return arg.s
+    return None
