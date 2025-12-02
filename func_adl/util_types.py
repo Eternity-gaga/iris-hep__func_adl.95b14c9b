@@ -16,12 +16,25 @@ else:  # pragma: no cover
         return getattr(tp, "__origin__", None)
 
 
-def is_iterable(t: Type) -> bool:
-    "Is this type iterable?"
-    while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
-
-    return t is not Any
+def is_iterable(t: Type) ->bool:
+    """Is this type iterable?"""
+    """TODO: Implement this function"""
+    if _is_iterable_direct(t):
+        return True
+    
+    origin = get_origin(t)
+    if origin is not None:
+        if _is_iterable_direct(origin):
+            return True
+        if origin in (list, tuple, set, dict):
+            return True
+    
+    try:
+        return issubclass(t, (list, tuple, set, dict))
+    except TypeError:
+        pass
+    
+    return False
 
 
 def _is_iterable_direct(t: Type) -> bool:
@@ -71,10 +84,6 @@ def get_inherited(t: Type) -> Type:
 
 def unwrap_iterable(t: Type) -> Type:
     "Unwrap an iterable type"
-    # Try to find an iterable in the history somehow
-
-    while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
 
     if t == Any:
         return Any  # type: ignore
@@ -107,9 +116,6 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
             return build_type_dict_from_type(get_inherited(t), at_class)
         except TypeError as e:
             raise TypeError(f"Looked for generic parameters in {str(t)}") from e
-
-    for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
     return d
 
 
