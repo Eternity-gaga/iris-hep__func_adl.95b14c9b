@@ -28,6 +28,8 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
         ast.AST: The resolved syntax
     """
 
+    return syntax_transformer().visit(a)
+
     class syntax_transformer(ast.NodeTransformer):
         def resolve_generator(
             self, lambda_body: ast.AST, generators: List[ast.comprehension], node: ast.AST
@@ -77,11 +79,11 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             return a
 
         def visit_ListComp(self, node: ast.ListComp) -> Any:
-            "Translate a list comprehension into a Select statement"
-            a = self.generic_visit(node)
 
             if isinstance(a, ast.ListComp):
                 a = self.resolve_generator(a.elt, a.generators, node)
+            "Translate a list comprehension into a Select statement"
+            a = self.generic_visit(node)
 
             return a
 
@@ -93,5 +95,3 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                 a = self.resolve_generator(a.elt, a.generators, node)
 
             return a
-
-    return syntax_transformer().visit(a)
