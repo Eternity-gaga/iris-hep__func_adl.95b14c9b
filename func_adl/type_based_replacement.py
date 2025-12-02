@@ -573,29 +573,6 @@ def remap_by_types(
             Returns:
                 Optional[_MethodTypeReturnInfo]: If we can do type following, the results
             """
-            # Next, we need to figure out what the return type is. There are multiple
-            # ways, unfortunately, that we can get the return-type. We might be able to
-            # do simple type resolution, but we might also have to depend on call-backs to
-            # figure out what is going on (think of the Select call where the lambda return
-            # type tells us the type of return of Select)
-
-            # If this is a known collection class, we can use call-backs to follow it.
-            if get_origin(call_site_info.obj_type) in _g_collection_classes:
-                rtn_value = self.process_method_call_on_stream_obj(
-                    _g_collection_classes[get_origin(call_site_info.obj_type)],
-                    m_name,
-                    r_node,
-                    get_args(call_site_info.obj_type)[0],
-                )
-                if rtn_value is not None:
-                    new_a, new_return_annotation = rtn_value
-                    assert isinstance(new_a, ast.Call)
-                    return _MethodTypeReturnInfo(
-                        node=new_a,
-                        return_type=new_return_annotation,
-                        full_type_resolution=True,
-                        obj_info=call_site_info,
-                    )
 
             return None
 
