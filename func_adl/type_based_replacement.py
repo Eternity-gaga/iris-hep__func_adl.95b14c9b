@@ -355,18 +355,6 @@ def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call
     i_arg = 0
     arg_array = list(call.args)
     keywords = list(call.keywords)
-    for param in sig.parameters.values():
-        if param.name != "self":
-            if len(arg_array) <= i_arg:
-                # See if they specified it as a keyword
-                a, keywords = _find_keyword(keywords, param.name)
-                if a is not None:
-                    arg_array.append(a)  # type: ignore
-                elif param.default is not param.empty:
-                    a = as_literal(param.default)
-                    arg_array.append(a)
-                else:
-                    raise ValueError(f"Argument {param.name} is required")
 
     # If we are making a change to the call, put in a reference back to the
     # original call.
