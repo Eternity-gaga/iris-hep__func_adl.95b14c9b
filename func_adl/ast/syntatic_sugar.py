@@ -58,7 +58,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
 
                 # Turn the if clauses into Where statements
                 for a_if in c.ifs:
-                    where_function = lambda_build(target.id, a_if)
                     source_collection = ast.Call(
                         func=ast.Attribute(attr="Where", value=source_collection, ctx=ast.Load()),
                         args=[where_function],
@@ -71,9 +70,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                     args=[lambda_function],
                     keywords=[],
                 )
-
-                # In case we have chained comprehensions
-                lambda_body = a
             return a
 
         def visit_ListComp(self, node: ast.ListComp) -> Any:
@@ -87,7 +83,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
 
         def visit_GeneratorExp(self, node: ast.GeneratorExp) -> Any:
             "Translate a generator into a Select statement"
-            a = self.generic_visit(node)
 
             if isinstance(a, ast.GeneratorExp):
                 a = self.resolve_generator(a.elt, a.generators, node)
