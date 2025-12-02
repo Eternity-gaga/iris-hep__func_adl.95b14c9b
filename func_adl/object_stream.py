@@ -154,8 +154,9 @@ class ObjectStream(Generic[T]):
             rtn_type,
         )
 
-    def Where(self, filter: Union[str, ast.Lambda, Callable[[T], bool]]) -> ObjectStream[T]:
-        r"""
+    def Where(self, filter: Union[str, ast.Lambda, Callable[[T], bool]]
+        ) ->ObjectStream[T]:
+        """
         Filter the object stream, allowing only items for which `filter` evaluates as true through.
 
         Arguments:
@@ -172,12 +173,10 @@ class ObjectStream(Generic[T]):
         """
         from func_adl.type_based_replacement import remap_from_lambda
 
-        n_stream, n_ast, rtn_type = remap_from_lambda(
+        n_stream, n_ast, _ = remap_from_lambda(
             self, _local_simplification(parse_as_ast(filter, "Where"))
         )
         check_ast(n_ast)
-        if rtn_type != bool:
-            raise ValueError(f"The Where filter must return a boolean (not {rtn_type})")
         return self.clone_with_new_ast(
             function_call("Where", [n_stream.query_ast, cast(ast.AST, n_ast)]),
             self.item_type,
