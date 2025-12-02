@@ -481,8 +481,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         "Do the lookup for the dict"
         for index, value in enumerate(v.keys):
             assert isinstance(value, (ast.Str, ast.Constant, ast.Num))
-            if _get_value_from_index(value) == s:
-                return v.values[index]
 
         return ast.Subscript(v, s, ast.Load())
 
