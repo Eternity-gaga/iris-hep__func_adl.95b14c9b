@@ -199,12 +199,9 @@ StreamItem = TypeVar("StreamItem")
 
 @dataclass
 class PropertyCallbackInfo(Generic[StreamItem]):
-    "Info for a property parameterized callback"
-
-    # Callback
-    callback: Callable[
-        [ObjectStream[StreamItem], ast.Call, Any], Tuple[ObjectStream[StreamItem], ast.Call, Type]
-    ]
+    """Info for a property parameterized callback"""
+    callback: Callable[[ObjectStream[StreamItem], ast.Call, Any], Tuple[
+        ObjectStream[StreamItem], ast.Call, Type]]
 
 
 _g_parameterized_callbacks: Dict[property, PropertyCallbackInfo] = {}
