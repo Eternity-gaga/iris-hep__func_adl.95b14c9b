@@ -213,7 +213,7 @@ _g_parameterized_callbacks: Dict[property, PropertyCallbackInfo] = {}
 C_TYPE = TypeVar("C_TYPE")
 
 
-def register_func_adl_os_collection(c: C_TYPE) -> C_TYPE:
+def register_func_adl_os_collection(c: C_TYPE) ->C_TYPE:
     """Register a func_adl collections
 
     Args:
@@ -222,7 +222,7 @@ def register_func_adl_os_collection(c: C_TYPE) -> C_TYPE:
     Returns:
         [type]: [description]
     """
-    _g_collection_classes[c] = CollectionClassInfo(c)  # type: ignore
+    _g_collection_classes[get_origin(c)] = CollectionClassInfo(c)
     return c
 
 
