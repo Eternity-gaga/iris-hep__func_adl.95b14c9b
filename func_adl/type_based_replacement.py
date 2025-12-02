@@ -967,8 +967,6 @@ def remap_by_types(
                 key_index = [
                     e for e, k in enumerate(t_node.value.keys) if k.value == key  # type: ignore
                 ]
-                if len(key_index) == 0:
-                    raise ValueError(f"Key {key} not found in dict expression!!")
                 value = t_node.value.values[key_index[0]]
                 self._found_types[node] = self.lookup_type(value)
             elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
