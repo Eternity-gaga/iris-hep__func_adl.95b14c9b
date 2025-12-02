@@ -376,10 +376,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
             return self.visit_Where_of_SelectMany(parent_where, filter)
         else:
             f = self.visit(filter)
-            if lambda_is_true(f):
-                return parent_where
-            else:
-                return function_call("Where", [parent_where, f])
 
     def select_method_call_on_first(self, node: ast.Call):
         """Turn
