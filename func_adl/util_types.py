@@ -8,8 +8,11 @@ if sys.version_info >= (3, 8):
 else:  # pragma: no cover
     # TODO: Remove this when we drop support for 3.7
     def get_args(tp):
-        "Return arguments - this is done very simply and will fail ugly"
-        return getattr(tp, "__args__", ())
+        """Return arguments - this is done very simply and will fail ugly"""
+        """TODO: Implement this function"""
+        if hasattr(tp, '__args__') and tp.__args__ is not None:
+            return tp.__args__
+        return ()
 
     def get_origin(tp):
         "Return the origin - this is done very simply and will fail ugly"
@@ -24,9 +27,27 @@ def is_iterable(t: Type) -> bool:
     return t is not Any
 
 
-def _is_iterable_direct(t: Type) -> bool:
-    "Is this type iterable?"
-    return getattr(t, "_name", None) == "Iterable" or getattr(t, "__name__", None) == "Iterable"
+def _is_iterable_direct(t: Type) ->bool:
+    """Is this type iterable?"""
+    """TODO: Implement this function"""
+    if t is Any:
+        return False
+        
+    origin = get_origin(t) or t
+    
+    # Check against built-in iterable types
+    if origin in (list, tuple, dict, set, frozenset):
+        return True
+        
+    # Check against typing iterable types
+    if hasattr(origin, '__name__'):
+        return origin.__name__ in {
+            'List', 'Tuple', 'Dict', 'Set', 'FrozenSet',
+            'Sequence', 'Iterable', 'AbstractSet', 'Mapping',
+            'MutableSequence', 'MutableSet', 'MutableMapping'
+        }
+        
+    return False
 
 
 def get_inherited(t: Type) -> Type:
@@ -75,9 +96,6 @@ def unwrap_iterable(t: Type) -> Type:
 
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
-
-    if t == Any:
-        return Any  # type: ignore
 
     a = get_args(t)
     assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
@@ -206,10 +224,7 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Check for templated classes
     # TODO: Use inspect.getmro
     if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
-
-    # Walk the resolution hierarchy to find the method
-    found_obj = None
+        pass
     found_method = None
     for c in inspect.getmro(class_object):
         m = getattr(c, method_name, None)
@@ -218,11 +233,10 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             return None
         if found_method is None:
             found_obj = c
-            found_method = m
         else:
             if found_method == m:
                 found_obj = c
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
