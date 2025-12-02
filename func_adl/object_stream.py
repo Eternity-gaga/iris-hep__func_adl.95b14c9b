@@ -126,8 +126,9 @@ class ObjectStream(Generic[T]):
             unwrap_iterable(rtn_type),
         )
 
-    def Select(self, f: Union[str, ast.Lambda, Callable[[T], S]]) -> ObjectStream[S]:
-        r"""
+    def Select(self, f: Union[str, ast.Lambda, Callable[[T], S]]) ->ObjectStream[S
+        ]:
+        """
         Apply a transformation function to each object in the stream, yielding a new type of
         object. There is a one-to-one correspondence between the input objects and output objects.
 
@@ -149,6 +150,7 @@ class ObjectStream(Generic[T]):
             self, _local_simplification(parse_as_ast(f, "Select"))
         )
         check_ast(n_ast)
+
         return self.clone_with_new_ast(
             function_call("Select", [n_stream.query_ast, cast(ast.AST, n_ast)]),
             rtn_type,
