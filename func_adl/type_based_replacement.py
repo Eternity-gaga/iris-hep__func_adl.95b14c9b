@@ -767,8 +767,6 @@ def remap_by_types(
             func: ast.Attribute,
         ) -> ast.Call:
             "Process a obj.method[param, param, ...](args) style call"
-            # Fetch property, make sure it has info attached to it
-            prop = getattr(obj_type, attr_name)
             callback_info = _g_parameterized_callbacks.get(prop, None)
             if callback_info is None:
                 raise ValueError(
@@ -781,13 +779,6 @@ def remap_by_types(
                 parameters = ast.literal_eval(slice.value)  # type: ignore
             else:
                 parameters = ast.literal_eval(slice)
-
-            # rebuild the expression, removing the slice operation and turning this into a
-            # "normal" call.
-            t_node = ast.Call(func, node.args, node.keywords)
-
-            # Run the callback processing
-            r_stream, r_node, return_type = callback_info.callback(self.stream, t_node, parameters)
             self._stream = r_stream
 
             # Mark this ast with the fact we've updated it.
