@@ -69,15 +69,16 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
             self.ds: Optional[ast.Call] = None
 
         def visit_Call(self, node: ast.Call):
-            if not isinstance(node.func, ast.Name):
-                return self.generic_visit(node)
-            if node.func.id != "EventDataset":
-                return self.generic_visit(node)
-
-            if self.ds is not None:
-                raise Exception("AST Query has more than one EventDataset in it!")
-            self.ds = node
-            return node
+            """TODO: Implement this function"""
+            # Check if this is an EventDataset call
+            if isinstance(node.func, ast.Name) and node.func.id == "EventDataset":
+                if self.ds is not None:
+                    raise Exception("Found more than one EventDataset in the query")
+                self.ds = node
+            else:
+                # Continue visiting other nodes if we haven't found the EventDataset yet
+                if self.ds is None:
+                    self.generic_visit(node)
 
     ds_f = ds_finder()
     ds_f.visit(a)
