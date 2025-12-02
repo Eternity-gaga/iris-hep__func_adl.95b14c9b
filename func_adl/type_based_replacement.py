@@ -391,41 +391,22 @@ def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call
     return call, return_type
 
 
-def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Call) -> ast.Call:
-    "Update the ast, if needed, with modifications"
-
-    class arg_fixer(ast.NodeVisitor):
-        def __init__(self, old_copy):
-            self._old_copy = old_copy
-            self._new_copy = None
-
-        @property
-        def redone_ast(self) -> ast.Call:
-            if self._new_copy is not None:
-                return self._new_copy
-            assert self._old_copy is not None
-            return self._old_copy
-
-        def _update_copy(self):
-            if self._new_copy is None:
-                self._new_copy = copy.copy(self._old_copy)
-                self._old_copy = None
-
-        def visit_Call(self, node: ast.Call):
-            self.generic_visit(node)
-            orig_ast = getattr(node, "_old_ast", None)
-            if orig_ast is None:
-                return node
-
-            self._update_copy()
-            n_old_args = len(orig_ast.args)
-            for a in node.args[n_old_args:]:
-                orig_ast.args.append(a)
-            orig_ast.func = node.func
-
-    fixer = arg_fixer(original_ast)
-    fixer.visit(transformed_ast)
-    return fixer.redone_ast
+def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast:
+    ast.Call) ->ast.Call:
+    """Update the ast, if needed, with modifications"""
+    if not isinstance(transformed_ast, ast.Call):
+        return original_ast
+    
+    # Copy over any metadata from original call
+    if hasattr(original_ast, '_old_ast'):
+        transformed_ast._old_ast = original_ast._old_ast
+    
+    # Ensure we maintain the same function being called
+    if isinstance(transformed_ast.func, ast.Name) and isinstance(original_ast.func, ast.Name):
+        if transformed_ast.func.id != original_ast.func.id:
+            transformed_ast.func = original_ast.func
+    
+    return transformed_ast
 
 
 @dataclass
