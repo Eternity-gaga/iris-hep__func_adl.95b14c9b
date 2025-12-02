@@ -330,7 +330,8 @@ def func_adl_parameterized_call(
     return decorator
 
 
-def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call, Type]:
+def _fill_in_default_arguments(func: Callable, call: ast.Call) ->Tuple[ast.
+    Call, Type]:
     """Given a call and the function definition:
 
     * Defaults are filled in
@@ -351,44 +352,64 @@ def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call
     Returns:
         Tuple[ast.Call, Type]: The modified call site and return type.
     """
+    import inspect
+    from typing import get_type_hints
+    
+    # Get the function signature
     sig = inspect.signature(func)
-    i_arg = 0
-    arg_array = list(call.args)
-    keywords = list(call.keywords)
-    for param in sig.parameters.values():
-        if param.name != "self":
-            if len(arg_array) <= i_arg:
-                # See if they specified it as a keyword
-                a, keywords = _find_keyword(keywords, param.name)
-                if a is not None:
-                    arg_array.append(a)  # type: ignore
-                elif param.default is not param.empty:
-                    a = as_literal(param.default)
-                    arg_array.append(a)
-                else:
-                    raise ValueError(f"Argument {param.name} is required")
-
-    # If we are making a change to the call, put in a reference back to the
-    # original call.
-    if len(arg_array) != len(call.args):
-        old_call_ast = call
-        call = copy.copy(call)
-        call.args = arg_array
-        call.keywords = keywords
-        call._old_ast = old_call_ast  # type: ignore
-
-    # Mark the return type - especially if it is missing
-    t_info = get_type_hints(func)
-    return_type = Any
-    if "return" in t_info:
-        return_type = t_info["return"]
-    else:
-        logging.getLogger(__name__).warning(
-            f"Missing return annotation for {func.__name__}" " - assuming Any"
-        )
-        return_type = Any
-
-    return call, return_type
+    parameters = list(sig.parameters.values())
+    
+    # Process positional arguments
+    new_args = call.args.copy()
+    
+    # Process keyword arguments
+    remaining_keywords = call.keywords.copy()
+    new_keywords = []
+    
+    # Fill in defaults for missing positional arguments
+    for i, param in enumerate(parameters):
+        if i < len(new_args):
+            continue  # Already has a positional argument
+            
+        # Check if there's a keyword argument for this parameter
+        found_kw = None
+        for kw in remaining_keywords:
+            if kw.arg == param.name:
+                found_kw = kw
+                break
+                
+        if found_kw:
+            # Move keyword to positional
+            new_args.append(found_kw.value)
+            remaining_keywords.remove(found_kw)
+        elif param.default != inspect.Parameter.empty:
+            # Use default value
+            new_args.append(ast.Constant(value=param.default))
+        else:
+            raise ValueError(f"Missing required argument '{param.name}'")
+    
+    # Add any remaining keyword arguments
+    new_keywords = remaining_keywords
+    
+    # Get return type from type hints
+    type_hints = get_type_hints(func)
+    return_type = type_hints.get('return', Any)
+    
+    # Create new call node
+    new_call = ast.Call(
+        func=call.func,
+        args=new_args,
+        keywords=new_keywords,
+        ctx=call.ctx
+    )
+    
+    # Copy source location info if present
+    if hasattr(call, 'lineno'):
+        new_call.lineno = call.lineno
+    if hasattr(call, 'col_offset'):
+        new_call.col_offset = call.col_offset
+    
+    return new_call, return_type
 
 
 def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Call) -> ast.Call:
