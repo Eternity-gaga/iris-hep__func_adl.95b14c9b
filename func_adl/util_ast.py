@@ -319,15 +319,9 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         self._ignore_stack = []
 
     def visit_Name(self, node: ast.Name) -> Any:
-        if self.is_arg(node.id):
-            return node
 
         if node.id in self._lookup_dict:
             v = self._lookup_dict[node.id]
-            if not callable(v) and not isinstance(v, ModuleType):
-                # If it is something we know how to make into a literal, we just send it down
-                # like that.
-                return as_literal(v)
         return node
 
     def visit_Lambda(self, node: ast.Lambda) -> Any:
