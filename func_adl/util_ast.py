@@ -341,7 +341,7 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         return any([a == a_name for frames in self._ignore_stack for a in frames])
 
 
-def global_getclosurevars(f: Callable) -> inspect.ClosureVars:
+def global_getclosurevars(f: Callable) ->inspect.ClosureVars:
     """Grab the closure over all passed function. Add all known global
     variables in as well.
 
@@ -352,13 +352,25 @@ def global_getclosurevars(f: Callable) -> inspect.ClosureVars:
         inspect.ClosureVars: Standard thing returned from `inspect.getclosurevars`,
             with the global variables added into it.
     """
-    cv = inspect.getclosurevars(f)
-
-    # Now, add all the globals that we might know about in case they are also
-    # referenced inside this a nested lambda.
-    cv.globals.update(f.__globals__)  # type: ignore
-
-    return cv
+    # Get the standard closure variables
+    closure_vars = inspect.getclosurevars(f)
+    
+    # Get the function's globals
+    func_globals = f.__globals__
+    
+    # Merge nonlocals and globals, with nonlocals taking precedence
+    merged_nonlocals = dict(closure_vars.nonlocals)
+    for k, v in func_globals.items():
+        if k not in merged_nonlocals:
+            merged_nonlocals[k] = v
+    
+    # Return new ClosureVars with merged globals/nonlocals
+    return inspect.ClosureVars(
+        nonlocals=merged_nonlocals,
+        globals={},  # We've merged globals into nonlocals
+        builtins=closure_vars.builtins,
+        unbound=closure_vars.unbound
+    )
 
 
 def _realign_indent(s: str) -> str:
