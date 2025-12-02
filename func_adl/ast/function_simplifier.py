@@ -77,19 +77,32 @@ def make_args_unique(a: ast.Lambda) -> ast.Lambda:
 
 
 def convolute(ast_g: ast.Lambda, ast_f: ast.Lambda):
-    "Return an AST that represents g(f(args))"
-    # Combine the lambdas into a single call by calling g with f as an argument
-    l_g = make_args_unique(lambda_unwrap(ast_g))
-    l_f = make_args_unique(lambda_unwrap(ast_f))
-
-    x = arg_name()
-    f_arg = ast.Name(x, ast.Load())
-    call_g = ast.Call(l_g, [ast.Call(l_f, [f_arg], [])], [])
-
-    call_g_lambda = lambda_build(x, call_g)
-
-    # Build a new call to nest the functions
-    return call_g_lambda
+    """Return an AST that represents g(f(args))"""
+    # Make sure argument names are unique
+    ast_g = make_args_unique(ast_g)
+    ast_f = make_args_unique(ast_f)
+    
+    # Get the argument name from ast_f
+    f_arg = ast_f.args.args[0].arg
+    
+    # Create a call to ast_f with its argument
+    f_call = lambda_call(f_arg, ast_f)
+    
+    # Replace the argument in ast_g's body with the call to ast_f
+    class replace_arg(ast.NodeTransformer):
+        def __init__(self, old_arg: str, new_node: ast.AST):
+            self.old_arg = old_arg
+            self.new_node = new_node
+            
+        def visit_Name(self, node: ast.Name) -> ast.AST:
+            if node.id == self.old_arg:
+                return copy.deepcopy(self.new_node)
+            return node
+    
+    new_body = replace_arg(ast_g.args.args[0].arg, f_call).visit(ast_g.body)
+    
+    # Create a new lambda with ast_f's argument and the modified body
+    return ast.Lambda(args=ast_f.args, body=new_body)
 
 
 def make_Select(source: ast.AST, selection: ast.AST):
