@@ -739,12 +739,6 @@ def remap_by_types(
                 # Deal with default arguments and the method signature
                 r_node, return_annotation = _fill_in_default_arguments(func_info.function, r_node)
 
-                # See if someone wants to process the call
-                if func_info.processor_function is not None:
-                    r_stream, r_node = func_info.processor_function(self.stream, r_node)
-                    assert isinstance(r_node, ast.AST)
-                    self._stream = r_stream
-
                 # And if we have a return annotation, then we should record it!
                 # We do it this late because we might be changing the `r_node`
                 # value above!
