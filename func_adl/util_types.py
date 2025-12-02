@@ -12,8 +12,15 @@ else:  # pragma: no cover
         return getattr(tp, "__args__", ())
 
     def get_origin(tp):
-        "Return the origin - this is done very simply and will fail ugly"
-        return getattr(tp, "__origin__", None)
+        """Return the origin - this is done very simply and will fail ugly"""
+        """TODO: Implement this function"""
+        if hasattr(tp, '__origin__'):
+            return tp.__origin__
+        if hasattr(tp, '_name') and tp._name in ('Union', 'Optional'):
+            return typing.Union
+        if hasattr(tp, '__origin__') and tp.__origin__ is not None:
+            return tp.__origin__
+        return None
 
 
 def is_iterable(t: Type) -> bool:
@@ -69,19 +76,15 @@ def get_inherited(t: Type) -> Type:
     return r
 
 
-def unwrap_iterable(t: Type) -> Type:
-    "Unwrap an iterable type"
-    # Try to find an iterable in the history somehow
-
-    while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
-
-    if t == Any:
-        return Any  # type: ignore
-
-    a = get_args(t)
-    assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
-    return a[0]
+def unwrap_iterable(t: Type) ->Type:
+    """Unwrap an iterable type"""
+    if not is_iterable(t):
+        return t
+    
+    args = get_args(t)
+    if len(args) == 0:
+        return Any
+    return args[0]
 
 
 def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[str, TypeVar]:
@@ -145,9 +148,8 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
     return t
 
 
-def resolve_type_vars(
-    parameterized_type: Type, context_type: Type, at_class: Optional[Type] = None
-) -> Optional[Type]:
+def resolve_type_vars(parameterized_type: Type, context_type: Type,
+    at_class: Optional[Type]=None) ->Optional[Type]:
     """Given an object definition in context_type, return a a resolved set of types based
     on parameterized type. If `parameterized_type` references unknown `TypeVars`, then return
     `None`.
@@ -164,11 +166,13 @@ def resolve_type_vars(
     Returns:
         Optional[Type]: [description]
     """
-    try:
-        s = build_type_dict_from_type(context_type, at_class)
-    except TypeError:
-        s = {}
-    return _resolve_type(parameterized_type, s)  # type: ignore
+    # Build the type variable mapping from the context type
+    type_dict = build_type_dict_from_type(context_type, at_class)
+    
+    # Resolve the parameterized type using the mapping
+    resolved_type = _resolve_type(parameterized_type, type_dict)
+    
+    return resolved_type
 
 
 def get_class_name(t: Type) -> str:
