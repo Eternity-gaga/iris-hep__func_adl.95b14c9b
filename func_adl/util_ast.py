@@ -725,13 +725,44 @@ def check_ast(a: ast.AST):
     Raises:
         ValueError: If something unsupported is found.
     """
-
-    class ConstantTypeChecker(ast.NodeVisitor):
-        def visit_Constant(self, node: ast.Constant):
-            if not isinstance(node.value, g_legal_capture_types):
-                raise ValueError(f"Invalid constant type: {type(node.value)} for {ast.dump(node)}")
-            self.generic_visit(node)
-
-    # Usage example:
-    checker = ConstantTypeChecker()
+    class ASTChecker(ast.NodeVisitor):
+        def __init__(self):
+            self.unsupported_nodes = {
+                ast.ClassDef: 'Class definitions',
+                ast.AsyncFunctionDef: 'Async function definitions',
+                ast.AsyncFor: 'Async for loops',
+                ast.AsyncWith: 'Async with statements',
+                ast.Await: 'Await expressions',
+                ast.Yield: 'Yield expressions',
+                ast.YieldFrom: 'Yield from expressions',
+                ast.NamedExpr: 'Walrus operator',
+                ast.Match: 'Match statements',
+                ast.TypeAlias: 'Type aliases',
+                ast.TypeVar: 'Type variables',
+            }
+            
+        def generic_visit(self, node):
+            # Check for unsupported node types
+            node_type = type(node)
+            if node_type in self.unsupported_nodes:
+                raise ValueError(f"{self.unsupported_nodes[node_type]} are not supported")
+                
+            # Check for matrix multiplication
+            if isinstance(node, ast.BinOp) and isinstance(node.op, ast.MatMult):
+                raise ValueError("Matrix multiplication is not supported")
+                
+            # Check dictionary keys
+            if isinstance(node, ast.Dict):
+                for key in node.keys:
+                    if key is not None and not isinstance(key, (ast.Constant, ast.Str, ast.Num, ast.NameConstant)):
+                        raise ValueError("Only simple literals can be used as dictionary keys")
+            
+            # Check for unsupported literals
+            if isinstance(node, ast.Constant):
+                if not isinstance(node.value, g_legal_capture_types) and node.value is not None:
+                    raise ValueError(f"Values of type {type(node.value)} are not supported")
+            
+            super().generic_visit(node)
+            
+    checker = ASTChecker()
     checker.visit(a)
