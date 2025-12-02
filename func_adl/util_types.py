@@ -102,18 +102,12 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
             raise TypeError(f"Could not find type {str(at_class)} in {str(t)}")
         return {}
 
-    if at_class is not None and generic_type is not at_class:
-        try:
-            return build_type_dict_from_type(get_inherited(t), at_class)
-        except TypeError as e:
-            raise TypeError(f"Looked for generic parameters in {str(t)}") from e
-
     for a in zip(generic_type.__parameters__, get_args(t)):
         d[a[0].__name__] = a[1]
     return d
 
 
-def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
+def _resolve_type(t: Type, parameters: Dict[str, Type]) ->Optional[Type]:
     """Resolve any parameters in `t` with what we find in `parameters`
 
     int, {} => int
@@ -129,19 +123,24 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         The resolved type (a copy leaving `t` untouched) if TypeVar's are filled in
         The type if no substitution is required.
     """
-    if isinstance(t, TypeVar):
-        if t.__name__ in parameters:
-            return parameters[t.__name__]
-        return None
-
-    template_params = getattr(t, "__parameters__", None)
-    if template_params is not None and (len(template_params) > 0):
-        resolved_params = [_resolve_type(p, parameters) for p in template_params]
-        if None in resolved_params:
-            return None
-        return t[tuple(resolved_params)]
-
-    # Non-parameterized types are easy
+    # Handle TypeVar case
+    if hasattr(t, '__name__') and t.__name__ in parameters:
+        return parameters[t.__name__]
+    
+    # Handle generic types
+    origin = get_origin(t)
+    if origin is not None:
+        args = get_args(t)
+        if args:
+            resolved_args = []
+            for arg in args:
+                resolved_arg = _resolve_type(arg, parameters)
+                if resolved_arg is None:
+                    return None
+                resolved_args.append(resolved_arg)
+            return origin[tuple(resolved_args)]
+    
+    # Base case - not a generic type or TypeVar
     return t
 
 
@@ -199,14 +198,6 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             Type: The class object where the method is defined
             Any: The method object
     """
-    # Safely handle crazy requests
-    if class_object is Any:
-        return None
-
-    # Check for templated classes
-    # TODO: Use inspect.getmro
-    if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
 
     # Walk the resolution hierarchy to find the method
     found_obj = None
@@ -225,4 +216,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
