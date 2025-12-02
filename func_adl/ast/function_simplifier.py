@@ -49,23 +49,37 @@ def make_args_unique(a: ast.Lambda) -> ast.Lambda:
             self._seen_lambda = False
 
         def visit_Lambda(self, node: ast.Lambda) -> ast.Lambda:
-            if self._seen_lambda:
-                mapping = [(a.arg, a.arg) for a in node.args.args]
-            else:
-                mapping = [(a.arg, arg_name()) for a in node.args.args]
-                self._seen_lambda = True
-
-            for old, new in mapping:
-                self._arg_stack.append((old, new))
-
-            r = self.generic_visit(node)
-            assert isinstance(r, ast.Lambda)
-
-            r.args.args = [ast.arg(arg=new, annotation=None) for old, new in mapping]
+            """Replace lambda arguments with unique names and track the mapping"""
+            # Mark that we've seen a lambda
+            self._seen_lambda = True
+    
+            # Create new argument names and track the mapping
+            new_args = []
             for arg in node.args.args:
+                new_name = arg_name()
+                self._arg_stack.append((arg.arg, new_name))
+                new_args.append(ast.arg(arg=new_name, annotation=arg.annotation))
+    
+            # Visit the body with the new argument names
+            new_body = self.visit(node.body)
+    
+            # Pop the argument mappings
+            for _ in node.args.args:
                 self._arg_stack.pop()
-
-            return r
+    
+            # Return new lambda with unique argument names
+            return ast.Lambda(
+                args=ast.arguments(
+                    posonlyargs=[],
+                    args=new_args,
+                    vararg=node.args.vararg,
+                    kwonlyargs=[],
+                    kw_defaults=[],
+                    kwarg=node.args.kwarg,
+                    defaults=[],
+                ),
+                body=new_body,
+            )
 
         def visit_Name(self, node: ast.Name) -> ast.Name:
             for n in reversed(self._arg_stack):
