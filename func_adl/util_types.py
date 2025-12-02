@@ -12,8 +12,15 @@ else:  # pragma: no cover
         return getattr(tp, "__args__", ())
 
     def get_origin(tp):
-        "Return the origin - this is done very simply and will fail ugly"
-        return getattr(tp, "__origin__", None)
+        """Return the origin - this is done very simply and will fail ugly"""
+        """TODO: Implement this function"""
+        if hasattr(tp, '__origin__'):
+            return tp.__origin__
+        if hasattr(tp, '_name') and tp._name in ('Union', 'Optional'):
+            return typing.Union
+        if hasattr(tp, '__origin__') and tp.__origin__ is not None:
+            return tp.__origin__
+        return None
 
 
 def is_iterable(t: Type) -> bool:
