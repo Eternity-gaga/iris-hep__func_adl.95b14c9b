@@ -18,8 +18,6 @@ else:  # pragma: no cover
 
 def is_iterable(t: Type) -> bool:
     "Is this type iterable?"
-    while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
 
     return t is not Any
 
@@ -145,9 +143,8 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
     return t
 
 
-def resolve_type_vars(
-    parameterized_type: Type, context_type: Type, at_class: Optional[Type] = None
-) -> Optional[Type]:
+def resolve_type_vars(parameterized_type: Type, context_type: Type,
+    at_class: Optional[Type]=None) ->Optional[Type]:
     """Given an object definition in context_type, return a a resolved set of types based
     on parameterized type. If `parameterized_type` references unknown `TypeVars`, then return
     `None`.
@@ -164,11 +161,13 @@ def resolve_type_vars(
     Returns:
         Optional[Type]: [description]
     """
-    try:
-        s = build_type_dict_from_type(context_type, at_class)
-    except TypeError:
-        s = {}
-    return _resolve_type(parameterized_type, s)  # type: ignore
+    # Build the type variable mapping from the context type
+    type_dict = build_type_dict_from_type(context_type, at_class)
+    
+    # Resolve the parameterized type using the mapping
+    resolved_type = _resolve_type(parameterized_type, type_dict)
+    
+    return resolved_type
 
 
 def get_class_name(t: Type) -> str:
@@ -211,18 +210,5 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Walk the resolution hierarchy to find the method
     found_obj = None
     found_method = None
-    for c in inspect.getmro(class_object):
-        m = getattr(c, method_name, None)
-        if found_method is None and m is None:
-            # We can't find the method!
-            return None
-        if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
-            if found_method == m:
-                found_obj = c
-            else:
-                return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
