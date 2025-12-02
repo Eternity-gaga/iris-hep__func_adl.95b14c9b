@@ -11,8 +11,16 @@ if sys.version_info >= (3, 9):
 
 else:  # pragma: no cover
 
-    def unparse_ast(a: ast.AST) -> str:
-        return ast.dump(a)
+    def unparse_ast(a: ast.AST) ->str:
+        """TODO: Implement this function"""
+        if hasattr(ast, 'get_source_segment'):
+            # Try to get the source from the original file if possible
+            source = ast.get_source_segment(a)
+            if source is not None:
+                return source
+    
+        # Fallback to ast.dump for complex cases
+        return ast.dump(a, annotate_fields=False)
 
 
 def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
