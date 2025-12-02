@@ -43,34 +43,37 @@ def make_args_unique(a: ast.Lambda) -> ast.Lambda:
     """
 
     class replace_args(ast.NodeTransformer):
+
         def __init__(self):
-            ast.NodeTransformer.__init__(self)
-            self._arg_stack: List[Tuple[str, str]] = []
-            self._seen_lambda = False
+            """Track mapping from old argument names to new unique names"""
+            self.arg_map = {}
 
-        def visit_Lambda(self, node: ast.Lambda) -> ast.Lambda:
-            if self._seen_lambda:
-                mapping = [(a.arg, a.arg) for a in node.args.args]
-            else:
-                mapping = [(a.arg, arg_name()) for a in node.args.args]
-                self._seen_lambda = True
-
-            for old, new in mapping:
-                self._arg_stack.append((old, new))
-
-            r = self.generic_visit(node)
-            assert isinstance(r, ast.Lambda)
-
-            r.args.args = [ast.arg(arg=new, annotation=None) for old, new in mapping]
+        def visit_Lambda(self, node: ast.Lambda) ->ast.Lambda:
+            """Replace lambda argument names with unique names"""
+            # Create new arguments with unique names
+            new_args = []
             for arg in node.args.args:
-                self._arg_stack.pop()
+                new_name = arg_name()
+                self.arg_map[arg.arg] = new_name
+                new_args.append(ast.arg(arg=new_name, annotation=arg.annotation))
+        
+            # Create new lambda with updated args and transformed body
+            new_lambda = ast.Lambda(
+                args=ast.arguments(
+                    posonlyargs=[],
+                    args=new_args,
+                    kwonlyargs=[],
+                    kw_defaults=[],
+                    defaults=[]
+                ),
+                body=self.visit(node.body)
+            )
+            return new_lambda
 
-            return r
-
-        def visit_Name(self, node: ast.Name) -> ast.Name:
-            for n in reversed(self._arg_stack):
-                if n[0] == node.id:
-                    return ast.Name(id=n[1])
+        def visit_Name(self, node: ast.Name) ->ast.Name:
+            """Replace argument names with their unique versions if mapped"""
+            if node.id in self.arg_map:
+                return ast.Name(id=self.arg_map[node.id], ctx=node.ctx)
             return node
 
     return replace_args().visit(copy.deepcopy(a))
