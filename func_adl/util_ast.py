@@ -518,9 +518,8 @@ class _token_runner:
             yield t
 
 
-def _get_lambda_in_stream(
-    t_stream, start_token: tokenize.TokenInfo
-) -> Tuple[Optional[ast.Lambda], bool]:
+def _get_lambda_in_stream(t_stream, start_token: tokenize.TokenInfo) ->Tuple[
+    Optional[ast.Lambda], bool]:
     """Finish of looking for a lambda in a token stream. Return the compiled
     (into an ast) lambda, and whether or not we saw a newline as we were parsing.
 
@@ -532,24 +531,59 @@ def _get_lambda_in_stream(
         Tuple[Optional[ast.Lambda], bool]: The compiled into an ast lambda, and whether or
         not we saw a newline
     """
-
-    # Now, move forward until we find the end of the lambda expression.
-    # We are expecting this lambda as part of a argument, so we are going to look
-    # for a comma or a closing paren.
-    accumulated_tokens = [start_token]
-    saw_new_line = False
-    for t in t_stream.tokens_till({tokenize.OP: [",", ")"]}):
-        accumulated_tokens.append(t)
-        if t.type == tokenize.NEWLINE or t.string == "\n":
-            saw_new_line = True
-
-    function_source = "(" + tokenize.untokenize(accumulated_tokens).lstrip() + ")"
-    a_module = ast.parse(function_source)
-    lda = next(
-        (node for node in ast.walk(a_module) if isinstance(node, ast.Lambda)),
-        None,
-    )
-    return lda, saw_new_line
+    tokens = []
+    saw_newline = False
+    paren_count = 0
+    bracket_count = 0
+    brace_count = 0
+    
+    # Start with the lambda token we found
+    tokens.append(start_token)
+    
+    for token in t_stream:
+        # Track nesting levels
+        if token.type == tokenize.OP:
+            if token.string == '(':
+                paren_count += 1
+            elif token.string == ')':
+                paren_count -= 1
+            elif token.string == '[':
+                bracket_count += 1
+            elif token.string == ']':
+                bracket_count -= 1
+            elif token.string == '{':
+                brace_count += 1
+            elif token.string == '}':
+                brace_count -= 1
+        
+        # Track newlines
+        if token.type == tokenize.NEWLINE:
+            saw_newline = True
+            # If we're not in any nesting, this likely ends the lambda
+            if paren_count == 0 and bracket_count == 0 and brace_count == 0:
+                break
+            continue
+        
+        tokens.append(token)
+        
+        # If we've closed all nesting structures, we're done
+        if paren_count == 0 and bracket_count == 0 and brace_count == 0:
+            break
+    
+    # Reconstruct the source from tokens
+    source = ''.join(t.string for t in tokens)
+    
+    try:
+        # Parse the source into an AST
+        node = ast.parse(source)
+        if isinstance(node, ast.Module) and len(node.body) == 1:
+            expr = node.body[0]
+            if isinstance(expr, ast.Expr) and isinstance(expr.value, ast.Lambda):
+                return expr.value, saw_newline
+    except (SyntaxError, AttributeError):
+        pass
+    
+    return None, saw_newline
 
 
 def _parse_source_for_lambda(
