@@ -112,8 +112,6 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
 
             if not found:
                 super().generic_visit(node)
-
-    ds_f = _finder()
     ds_f.visit(q.query_ast)
 
     return ds_f.found
