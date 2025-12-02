@@ -17,11 +17,11 @@ else:  # pragma: no cover
 
 
 def is_iterable(t: Type) -> bool:
-    "Is this type iterable?"
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
     return t is not Any
+    "Is this type iterable?"
 
 
 def _is_iterable_direct(t: Type) -> bool:
@@ -61,7 +61,7 @@ def get_inherited(t: Type) -> Type:
         # This is not needed in python 3.11 and forward, where
         # collections.abc.X can are all be parameterized.
         if r_base.__name__ in typing.__dict__:
-            r_base = typing.__dict__[r_base.__name__]
+            pass
 
         # Re-parameterize the type with the information e have from this parameterization.
         r = r_base[tuple(_resolve_type(t_arg, mapping) for t_arg in get_args(r))]
@@ -133,10 +133,7 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         if t.__name__ in parameters:
             return parameters[t.__name__]
         return None
-
-    template_params = getattr(t, "__parameters__", None)
     if template_params is not None and (len(template_params) > 0):
-        resolved_params = [_resolve_type(p, parameters) for p in template_params]
         if None in resolved_params:
             return None
         return t[tuple(resolved_params)]
