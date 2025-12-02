@@ -279,7 +279,7 @@ def lambda_test(lam: ast.AST, nargs: Optional[int] = None) -> bool:
     return len(lambda_unwrap(lam).args.args) == nargs
 
 
-def rewrite_func_as_lambda(f: ast.FunctionDef) -> ast.Lambda:
+def rewrite_func_as_lambda(f: ast.FunctionDef) ->ast.Lambda:
     """Rewrite a function definition as a lambda. The function can contain only
     a single return statement. ValueError is throw otherwise.
 
@@ -297,19 +297,18 @@ def rewrite_func_as_lambda(f: ast.FunctionDef) -> ast.Lambda:
         - It is assumed that the ast passed in won't be altered in place - no deep copy is
           done of the statement or args - they are just re-used.
     """
-    if len(f.body) != 1:
-        raise ValueError(
-            f'Can handle simple functions of only one line - "{f.name}"' f" has {len(f.body)}."
-        )
-    if not isinstance(f.body[0], ast.Return):
-        raise ValueError(
-            f'Simple function must use return statement - "{f.name}" does ' "not seem to."
-        )
-
-    # the arguments
-    args = f.args
-    ret = cast(ast.Return, f.body[0])
-    return ast.Lambda(args, ret.value)
+    # Check that the function body has exactly one statement which is a return statement
+    if len(f.body) != 1 or not isinstance(f.body[0], ast.Return):
+        raise ValueError("Function must contain exactly one return statement to be converted to lambda")
+    
+    # Get the return expression
+    return_expr = f.body[0].value
+    
+    # Get the argument names
+    arg_names = [arg.arg for arg in f.args.args]
+    
+    # Build and return the lambda
+    return lambda_build(arg_names, return_expr)
 
 
 class _rewrite_captured_vars(ast.NodeTransformer):
