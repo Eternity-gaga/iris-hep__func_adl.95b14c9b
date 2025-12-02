@@ -182,8 +182,6 @@ else:  # pragma: no cover
         Returns:
             The `Lambda` AST node.
         """
-        if type(args) is str:
-            args = [args]
 
         ast_args = ast.arguments(
             vararg=None,
