@@ -236,10 +236,8 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         seq = args[0]
         func_f = args[1]
         assert isinstance(func_f, ast.Lambda)
-        func_g = selection
 
         captured_arg = func_f.args.args[0].arg
-        captured_body = func_f.body
         new_select = function_call(
             "SelectMany", [cast(ast.AST, captured_body), cast(ast.AST, func_g)]
         )
