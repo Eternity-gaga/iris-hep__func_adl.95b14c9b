@@ -361,7 +361,7 @@ def global_getclosurevars(f: Callable) -> inspect.ClosureVars:
     return cv
 
 
-def _realign_indent(s: str) -> str:
+def _realign_indent(s: str) ->str:
     """Move the first line to be at zero indent, and then apply same for everything
     below.
 
@@ -371,12 +371,30 @@ def _realign_indent(s: str) -> str:
     Returns:
         str: Unindent string
     """
-    lines = s.split("\n")
-    spaces = len(lines[0]) - len(lines[0].lstrip())
-    stripped_lines = [ln[spaces:] for ln in lines]
-    while len(stripped_lines) > 0 and stripped_lines[-1].strip() == "":
-        stripped_lines.pop()
-    return "\n".join(stripped_lines)
+    lines = s.splitlines(keepends=True)
+    if not lines:
+        return s
+        
+    # Find first non-empty line to determine base indentation
+    base_indent = 0
+    for line in lines:
+        stripped = line.lstrip()
+        if stripped and not stripped.isspace():
+            base_indent = len(line) - len(stripped)
+            break
+            
+    # Remove base_indent spaces from each line (if present)
+    result = []
+    for line in lines:
+        if line.strip():  # Only adjust non-empty lines
+            if line.startswith(' ' * base_indent):
+                result.append(line[base_indent:])
+            else:
+                result.append(line.lstrip())
+        else:
+            result.append(line)
+            
+    return ''.join(result)
 
 
 def _get_sourcelines(f: Callable) -> Tuple[List[str], int]:
