@@ -74,7 +74,6 @@ def remove_empty_metadata(a: ast.AST) -> ast.AST:
             assert isinstance(n, ast.Call)
             if isinstance(n.func, ast.Name) and n.func.id == "MetaData":
                 if len(n.args) == 2:
-                    d = ast.literal_eval(n.args[1])
                     if isinstance(d, dict) and len(d) == 0:
                         return n.args[0]
             return n
@@ -94,24 +93,31 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
     """
 
     class _finder(ast.NodeVisitor):
+
         def __init__(self):
-            self.ds: Optional[ast.Call] = None
-            self._found = None
+            """Initialize the finder with empty state"""
+            self._metadata_name = None
+            self._found_value = None
 
         @property
-        def found(self) -> Optional[Any]:
-            return self._found
+        def found(self) ->Optional[Any]:
+            """Returns the found metadata value or None if not found"""
+            return self._found_value
 
         def generic_visit(self, node: ast.AST):
-            q_metadata = getattr(node, "_q_metadata", None)
-            found = False
-            if q_metadata is not None:
-                if metadata_name in q_metadata:
-                    found = True
-                    self._found = q_metadata[metadata_name]
-
-            if not found:
-                super().generic_visit(node)
+            """Visit all nodes in the AST looking for metadata with our target name"""
+            if isinstance(node, ast.Call):
+                if (isinstance(node.func, ast.Name) 
+                        and node.func.id == "MetaData" 
+                        and len(node.args) == 2):
+                    try:
+                        metadata_dict = ast.literal_eval(node.args[1])
+                        if isinstance(metadata_dict, dict):
+                            if self._metadata_name in metadata_dict:
+                                self._found_value = metadata_dict[self._metadata_name]
+                    except (ValueError, SyntaxError):
+                        pass
+            super().generic_visit(node)
 
     ds_f = _finder()
     ds_f.visit(q.query_ast)

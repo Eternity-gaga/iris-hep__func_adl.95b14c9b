@@ -20,7 +20,7 @@ def _generate_count_call(seq: ast.AST, lambda_string: str = "lambda acc,v: acc+1
     return function_call("Aggregate", [seq, cast(ast.AST, agg_start), cast(ast.AST, agg_lambda)])
 
 
-class aggregate_node_transformer(ast.NodeTransformer):
+class aggregate_node_transformer():
     r"""
     Look for a few terminals and translate them into calls to Aggregate instead:
 
@@ -29,18 +29,7 @@ class aggregate_node_transformer(ast.NodeTransformer):
     """
 
     def visit_Call(self, node):
-        if type(node.func) is ast.Name:
-            if (node.func.id == "len" or node.func.id == "Count") and (len(node.args) == 1):
-                # This is a len(sequence) call, which should be turned into a .Count() call.
-                return _generate_count_call(self.visit(node.args[0]))
-            elif node.func.id == "Sum":
-                return _generate_count_call(self.visit(node.args[0]), "lambda acc,v: acc + v")
-            elif node.func.id == "Max":
-                return _generate_count_call(
-                    self.visit(node.args[0]), "lambda acc,v: acc if acc > v else v"
-                )
-            elif node.func.id == "Min":
-                return _generate_count_call(
-                    self.visit(node.args[0]), "lambda acc,v: acc if acc < v else v"
-                )
-        return self.generic_visit(node)
+        """TODO: Implement this function"""
+        if isinstance(node.func, ast.Name) and node.func.id == "Count" and not node.args and not node.keywords:
+            return _generate_count_call(ast.Name(id='seq', ctx=ast.Load()))
+        return node
