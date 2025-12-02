@@ -16,7 +16,7 @@ class _extract_metadata(FuncADLNodeTransformer):
         self._metadata = []
 
     @property
-    def metadata(self) -> List[Dict[str, str]]:
+    def metadata(self) ->List[Dict[str, str]]:
         """Returns the metadata found while scanning expressions
         in the order it was encountered.
 
@@ -112,8 +112,6 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
 
             if not found:
                 super().generic_visit(node)
-
-    ds_f = _finder()
     ds_f.visit(q.query_ast)
 
     return ds_f.found
