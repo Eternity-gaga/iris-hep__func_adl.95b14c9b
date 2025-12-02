@@ -599,7 +599,8 @@ def remap_by_types(
 
             return None
 
-        def process_method_callbacks(self, obj_type: type, node: ast.AST, call_method) -> ast.Call:
+        def process_method_callbacks(self, obj_type: type, node: ast.AST, call_method
+            ) ->ast.Call:
             """Call any callbacks that the object has registered. This might change
             the ast.
 
@@ -611,15 +612,25 @@ def remap_by_types(
             Returns:
                 ast.AST: The updated (or not) ast.
             """
-            for base_obj in [obj_type, call_method]:
-                attr = getattr(base_obj, "_func_adl_type_info", None)
-                if attr is not None:
-                    r_stream, node = attr(self.stream, node)
-                    assert isinstance(node, ast.AST)
-                    self._stream = r_stream
-
+            # Get the class that defines this method
+            method_class = call_method.__objclass__ if hasattr(call_method, '__objclass__') else None
+    
+            # Check for class-level callback
+            callback = None
+            if method_class is not None and hasattr(method_class, '_func_adl_type_info'):
+                callback = method_class._func_adl_type_info
+    
+            # If no callback found, return original node
+            if callback is None:
+                return node
+    
+            # Execute the callback to potentially modify AST and stream
             assert isinstance(node, ast.Call)
-            return node
+            new_stream, new_node = callback(self.stream, node)
+            self._stream = new_stream
+    
+            # Return the modified node (or original if unchanged)
+            return new_node if new_node is not None else node
 
         def process_method_call(self, node: ast.Call, obj_type: type) -> ast.AST:
             """Manage a call against a typed object.
