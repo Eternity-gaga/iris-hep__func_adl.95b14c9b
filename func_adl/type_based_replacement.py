@@ -499,8 +499,6 @@ def remap_by_types(
             t = self._found_types.get(name, None)
             if t is not None:
                 return t  # type: ignore
-            if not isinstance(name, ast.AST):
-                return Any  # type: ignore
 
             # It could be we can determine the type from this ast.
             return Any  # type: ignore
@@ -538,14 +536,6 @@ def remap_by_types(
             s = obj_info.obj_type(ast.Name("basic"), item_type)
             call_method = getattr(s, call_method_name, None)
             assert call_method is not None
-
-            # Call it. We can only deal with a single argument here...
-            if len(call_node.args) == 0:
-                r = call_method()
-            elif len(call_node.args) == 1:
-                r = call_method(call_node.args[0])
-            else:
-                return None
 
             # Make sure we have the right type
             if hasattr(r, "query_ast"):
@@ -641,9 +631,6 @@ def remap_by_types(
 
             # Find all objects that this method exists on.
             base_obj_list_all = [obj_type]
-            if is_iterable(obj_type):
-                item_type = unwrap_iterable(obj_type)
-                base_obj_list_all += [c[item_type] for c in _g_collection_classes]
 
             assert isinstance(r_node.func, ast.Attribute)
             m_name = r_node.func.attr
@@ -709,11 +696,7 @@ def remap_by_types(
             # See if we fully processed the call. If not, and there is a lambda, then
             # we need a warning here.
             if not any(r.full_type_resolution for r in return_results):
-                if any(isinstance(a, ast.Lambda) for a in r_node.args):  # type: ignore
-                    logging.getLogger(__name__).warning(
-                        f"Lambda argument in {m_name} was not type followed. Class"
-                        f" containing {m_name} should be corrected."
-                    )
+                pass
 
             # Next, we'll do type resolution here
             best_result = return_results[-1]
@@ -809,8 +792,7 @@ def remap_by_types(
                 if found_type is not None:
                     t_node = self.process_method_call(t_node, found_type)
             elif isinstance(t_node.func, ast.Name):
-                if t_node.func.id in _global_functions:
-                    t_node = self.process_function_call(t_node, _global_functions[t_node.func.id])
+                pass
             elif isinstance(t_node.func, ast.Subscript):
                 if isinstance(t_node.func.value, ast.Attribute):
                     found_type = self.lookup_type(t_node.func.value.value)
@@ -903,8 +885,6 @@ def remap_by_types(
                         "valid."
                     )
                 index = slice.value
-                if len(t_node.value.elts) <= index:
-                    raise ValueError(f"Index {index} out of range for {ast.dump(node.value)}")
                 self._found_types[node] = self.lookup_type(t_node.value.elts[index])
                 self._found_types[t_node] = self.lookup_type(t_node.value.elts[index])
             else:
@@ -916,11 +896,6 @@ def remap_by_types(
         def visit_Name(self, node: ast.Name) -> ast.Name:
             if node.id in self._found_types:
                 self._found_types[node] = self._found_types[node.id]
-            elif node.id in _global_functions:
-                self._found_types[node] = Callable
-            else:
-                logging.getLogger(__name__).warning(f"Unknown type for name {node.id}")
-                self._found_types[node] = Any
             return node
 
         def visit_Dict(self, node: ast.Dict) -> Any:
@@ -971,11 +946,6 @@ def remap_by_types(
                     raise ValueError(f"Key {key} not found in dict expression!!")
                 value = t_node.value.values[key_index[0]]
                 self._found_types[node] = self.lookup_type(value)
-            elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
-                dc_types = get_type_hints(dc)
-                if node.attr not in dc_types:
-                    raise ValueError(f"Key {node.attr} not found in dataclass/dictionary {dc}")
-                self._found_types[node] = dc_types[node.attr]
             return t_node
 
     tt = type_transformer(o_stream)
