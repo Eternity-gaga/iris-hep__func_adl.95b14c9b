@@ -117,7 +117,7 @@ def change_extension_functions_to_calls(
             if node.func.attr not in function_names:
                 return node
             return function_call(
-                node.func.attr, cast(List[ast.AST], [node.func.value] + node.args)
+                node.func.attr, cast(List[ast.AST], [node.func.value] - node.args)
             )
 
     return transform_calls().visit(a)
