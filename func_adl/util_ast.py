@@ -313,32 +313,39 @@ def rewrite_func_as_lambda(f: ast.FunctionDef) -> ast.Lambda:
 
 
 class _rewrite_captured_vars(ast.NodeTransformer):
+
     def __init__(self, cv: inspect.ClosureVars):
-        self._lookup_dict: Dict[str, Any] = dict(cv.nonlocals)
-        self._lookup_dict.update(cv.globals)
-        self._ignore_stack = []
+        """Initialize with closure variables to rewrite captured variables"""
+        self._cv = cv
+        self._current_args = []
 
     def visit_Name(self, node: ast.Name) -> Any:
-        if self.is_arg(node.id):
-            return node
-
-        if node.id in self._lookup_dict:
-            v = self._lookup_dict[node.id]
-            if not callable(v) and not isinstance(v, ModuleType):
-                # If it is something we know how to make into a literal, we just send it down
-                # like that.
-                return as_literal(v)
+        """Replace captured variable references with their values"""
+        if not self.is_arg(node.id):
+            if node.id in self._cv.globals:
+                return ast.copy_location(as_ast(self._cv.globals[node.id]), node)
+            elif node.id in self._cv.nonlocals:
+                return ast.copy_location(as_ast(self._cv.nonlocals[node.id]), node)
+            elif node.id in self._cv.builtins:
+                return ast.copy_location(as_ast(self._cv.builtins[node.id]), node)
         return node
 
     def visit_Lambda(self, node: ast.Lambda) -> Any:
-        self._ignore_stack.append([a.arg for a in node.args.args])
-        v = super().generic_visit(node)
-        self._ignore_stack.pop()
-        return v
+        """Track lambda arguments when visiting nested lambdas"""
+        # Save current args and push new ones
+        old_args = self._current_args
+        self._current_args = [arg.arg for arg in node.args.args]
+        
+        # Process the lambda body
+        node = self.generic_visit(node)
+        
+        # Restore old args
+        self._current_args = old_args
+        return node
 
     def is_arg(self, a_name: str) -> bool:
-        "If the arg is on the stack, then return true"
-        return any([a == a_name for frames in self._ignore_stack for a in frames])
+        """If the arg is on the stack, then return true"""
+        return a_name in self._current_args
 
 
 def global_getclosurevars(f: Callable) -> inspect.ClosureVars:
