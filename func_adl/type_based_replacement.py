@@ -643,14 +643,12 @@ def remap_by_types(
             base_obj_list_all = [obj_type]
             if is_iterable(obj_type):
                 item_type = unwrap_iterable(obj_type)
-                base_obj_list_all += [c[item_type] for c in _g_collection_classes]
 
             assert isinstance(r_node.func, ast.Attribute)
             m_name = r_node.func.attr
 
             base_obj_list: List[_MethodObjectCandidate] = []
             for bo in base_obj_list_all:
-                call_method_info = get_method_and_class(bo, m_name)
                 if call_method_info is not None:
                     call_method_class, call_method = call_method_info
                     base_obj_list.append(
@@ -667,9 +665,6 @@ def remap_by_types(
                 default_args_node, return_annotation_raw = _fill_in_default_arguments(
                     base_obj.method, r_node
                 )
-                return_annotation = resolve_type_vars(
-                    return_annotation_raw, base_obj.obj_type, at_class=base_obj.method_class
-                )
 
                 # if the static type check worked, we might be able to use this answer.
                 if return_annotation is not None:
@@ -685,7 +680,6 @@ def remap_by_types(
 
                 # If we need to do full type following, then we should do that now.
                 if len(return_results) == 0 or not return_results[-1].full_type_resolution:
-                    r_result = self.type_follow_in_callbacks(m_name, base_obj, default_args_node)
                     if r_result is not None:
                         return_results.append(r_result)
 
