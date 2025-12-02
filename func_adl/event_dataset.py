@@ -38,6 +38,7 @@ class EventDataset(ObjectStream[T], ABC):
         return f"'{self.__class__.__name__}'"
 
     def __str__(self):
+        """TODO: Implement this function"""
         return self.__class__.__name__
 
     @abstractmethod
