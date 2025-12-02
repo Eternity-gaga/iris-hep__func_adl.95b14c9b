@@ -825,9 +825,23 @@ def remap_by_types(
             return t_node
 
         def visit_Lambda(self, node: ast.Lambda) -> Any:
-            "Prevent looking into a lambda until we actually call it"
-            self._found_types[node] = Callable
-            return node
+            """Process a lambda expression by:
+            1. Recording the argument type if known
+            2. Visiting the body to process expressions
+            3. Setting the lambda's return type based on the body
+            """
+            # Visit the body first to process any expressions
+            new_body = self.visit(node.body)
+    
+            # Create a new lambda node with the processed body
+            new_node = ast.Lambda(node.args, new_body)
+    
+            # The lambda's type is a Callable that returns the body's type
+            body_type = self.lookup_type(new_body)
+            self._found_types[node] = Callable[..., body_type]  # type: ignore
+            self._found_types[new_node] = Callable[..., body_type]  # type: ignore
+    
+            return new_node
 
         def visit_UnaryOp(self, node: ast.UnaryOp) -> Any:
             t_node = self.generic_visit(node)
