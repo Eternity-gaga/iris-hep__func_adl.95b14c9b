@@ -515,8 +515,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         s = self.visit(node.slice)
         if type(v) is ast.Tuple:
             return self.visit_Subscript_Tuple(v, s)
-        if type(v) is ast.List:
-            return self.visit_Subscript_List(v, s)
         if type(v) is ast.Dict:
             return self.visit_Subscript_Dict(v, s)
 
