@@ -591,25 +591,9 @@ def _parse_source_for_lambda(
 
     # If this is a function, then things are going to be very easy.
     if start_token.string == "def":
-        function_source = _realign_indent(inspect.getsource(ast_source))
-        a_module = ast.parse(function_source)
-        lda = rewrite_func_as_lambda(a_module.body[0])  # type: ignore
-    else:
         # Grab all the lambdas on a single line
         lambdas_on_a_line = defaultdict(list)
         saw_new_line = False
-        while not saw_new_line:
-            lda, saw_new_line = _get_lambda_in_stream(t_stream, start_token)
-            lambdas_on_a_line[func_name.string if func_name is not None else None].append(lda)
-
-            if saw_new_line:
-                break
-
-            func_name, start_token = t_stream.find_identifier(
-                ["lambda"], can_encounter_newline=False
-            )
-            if start_token is None:
-                break
 
         # Now lets make sure we pick up the right lambda. Do this by matching the caller
         # name (if we have it), and then by matching the arguments.
@@ -621,11 +605,11 @@ def _parse_source_for_lambda(
         )
         if len(lambdas_to_search) == 0:
             if caller_name is None:
-                raise ValueError("Internal Error - Found no lambda!")
-            else:
                 raise ValueError(
                     f"Internal Error - Found no lambda in arguments to {caller_name}!"
                 )
+            else:
+                raise ValueError("Internal Error - Found no lambda!")
 
         def lambda_arg_list(lda: ast.Lambda) -> List[str]:
             return [a.arg for a in lda.args.args]
@@ -652,6 +636,10 @@ def _parse_source_for_lambda(
             )
 
         lda = good_lambdas[0]
+    else:
+        function_source = _realign_indent(inspect.getsource(ast_source))
+        a_module = ast.parse(function_source)
+        lda = rewrite_func_as_lambda(a_module.body[0])  # type: ignore
 
     return lda
 

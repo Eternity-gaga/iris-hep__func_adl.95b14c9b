@@ -16,12 +16,25 @@ else:  # pragma: no cover
         return getattr(tp, "__origin__", None)
 
 
-def is_iterable(t: Type) -> bool:
-    "Is this type iterable?"
-    while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
-
-    return t is not Any
+def is_iterable(t: Type) ->bool:
+    """Is this type iterable?"""
+    """TODO: Implement this function"""
+    if _is_iterable_direct(t):
+        return True
+    
+    origin = get_origin(t)
+    if origin is not None:
+        if _is_iterable_direct(origin):
+            return True
+        if origin in (list, tuple, set, dict):
+            return True
+    
+    try:
+        return issubclass(t, (list, tuple, set, dict))
+    except TypeError:
+        pass
+    
+    return False
 
 
 def _is_iterable_direct(t: Type) -> bool:
@@ -29,7 +42,7 @@ def _is_iterable_direct(t: Type) -> bool:
     return getattr(t, "_name", None) == "Iterable" or getattr(t, "__name__", None) == "Iterable"
 
 
-def get_inherited(t: Type) -> Type:
+def get_inherited(t: Type) ->Type:
     """Returns the inherited type of `t`
 
     Notes:
@@ -41,40 +54,23 @@ def get_inherited(t: Type) -> Type:
     Returns:
         Type: The type for an inherited class, or `Any` if none can be found
     """
-    if hasattr(t, "__orig_bases__"):
-        base_classes = getattr(t, "__orig_bases__", None)
-    elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
+    # Handle typing special types first
+    origin = get_origin(t)
+    if origin is not None:
+        bases = getattr(origin, '__bases__', ())
     else:
-        return Any  # type: ignore
-
-    r = base_classes[0]  # type: ignore
-
-    g_args = get_args(t)
-    if len(g_args) > 0:
-        mapping = {a.__name__: v for a, v in zip(r.__parameters__, g_args)}
-
-        r_base = get_origin(r)
-        assert r_base is not None, "Internal error"
-
-        # Get us back to typing if this is a common interface.
-        # This is not needed in python 3.11 and forward, where
-        # collections.abc.X can are all be parameterized.
-        if r_base.__name__ in typing.__dict__:
-            r_base = typing.__dict__[r_base.__name__]
-
-        # Re-parameterize the type with the information e have from this parameterization.
-        r = r_base[tuple(_resolve_type(t_arg, mapping) for t_arg in get_args(r))]
-
-    return r
+        bases = getattr(t, '__bases__', ())
+    
+    # Filter out object base class
+    valid_bases = [b for b in bases if b is not object]
+    
+    if not valid_bases:
+        return Any
+    return valid_bases[0]
 
 
 def unwrap_iterable(t: Type) -> Type:
     "Unwrap an iterable type"
-    # Try to find an iterable in the history somehow
-
-    while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
 
     if t == Any:
         return Any  # type: ignore
@@ -109,7 +105,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
             raise TypeError(f"Looked for generic parameters in {str(t)}") from e
 
     for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
+        pass
     return d
 
 
