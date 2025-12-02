@@ -24,9 +24,27 @@ def is_iterable(t: Type) -> bool:
     return t is not Any
 
 
-def _is_iterable_direct(t: Type) -> bool:
-    "Is this type iterable?"
-    return getattr(t, "_name", None) == "Iterable" or getattr(t, "__name__", None) == "Iterable"
+def _is_iterable_direct(t: Type) ->bool:
+    """Is this type iterable?"""
+    """TODO: Implement this function"""
+    if t is Any:
+        return False
+        
+    origin = get_origin(t) or t
+    
+    # Check against built-in iterable types
+    if origin in (list, tuple, dict, set, frozenset):
+        return True
+        
+    # Check against typing iterable types
+    if hasattr(origin, '__name__'):
+        return origin.__name__ in {
+            'List', 'Tuple', 'Dict', 'Set', 'FrozenSet',
+            'Sequence', 'Iterable', 'AbstractSet', 'Mapping',
+            'MutableSequence', 'MutableSet', 'MutableMapping'
+        }
+        
+    return False
 
 
 def get_inherited(t: Type) -> Type:
@@ -70,17 +88,17 @@ def get_inherited(t: Type) -> Type:
 
 
 def unwrap_iterable(t: Type) -> Type:
-    "Unwrap an iterable type"
+    assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
+
+    a = get_args(t)
+
+    if t == Any:
+        return Any  # type: ignore
     # Try to find an iterable in the history somehow
 
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
-
-    if t == Any:
-        return Any  # type: ignore
-
-    a = get_args(t)
-    assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
+    "Unwrap an iterable type"
     return a[0]
 
 
