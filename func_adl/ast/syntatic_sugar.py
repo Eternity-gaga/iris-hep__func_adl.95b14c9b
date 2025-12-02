@@ -47,11 +47,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             a = node
             for c in reversed(generators):
                 target = c.target
-                if not isinstance(target, ast.Name):
-                    raise ValueError(
-                        f"Comprehension variable must be a name, but found {target}"
-                        f" - {unparse_ast(node)}."
-                    )
                 if c.is_async:
                     raise ValueError(f"Comprehension can't be async - {unparse_ast(node)}.")
                 source_collection = c.iter
