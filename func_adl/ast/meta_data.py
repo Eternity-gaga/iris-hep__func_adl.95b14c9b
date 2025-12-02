@@ -35,13 +35,10 @@ class _extract_metadata(FuncADLNodeTransformer):
         Returns:
             ast.AST: The ast without the call node (if need be).
         """
-        if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
-            self._metadata.append(ast.literal_eval(node.args[1]))
-            return self.visit(node.args[0])
         return super().visit_Call(node)
 
 
-def extract_metadata(a: ast.AST) -> Tuple[ast.AST, List[Dict[str, str]]]:
+def extract_metadata(a: ast.AST) ->Tuple[ast.AST, List[Dict[str, str]]]:
     """Returns the expresion with extracted metadata and the metadata, in order
     from the outter most to the inner most `MetaData` expressions.
 
@@ -52,9 +49,9 @@ def extract_metadata(a: ast.AST) -> Tuple[ast.AST, List[Dict[str, str]]]:
         Tuple[ast.AST, List[Dict[str, str]]]: a new AST without the metadata references
         and a list of metadata found.
     """
-    e = _extract_metadata()
-    a_new = e.visit(a)
-    return a_new, e.metadata
+    extractor = _extract_metadata()
+    new_ast = extractor.visit(a)
+    return (new_ast, extractor.metadata)
 
 
 def remove_empty_metadata(a: ast.AST) -> ast.AST:
@@ -112,8 +109,6 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
 
             if not found:
                 super().generic_visit(node)
-
-    ds_f = _finder()
     ds_f.visit(q.query_ast)
 
     return ds_f.found
