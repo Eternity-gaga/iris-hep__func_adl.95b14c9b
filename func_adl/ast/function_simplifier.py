@@ -452,19 +452,22 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         return v.elts[n]
 
-    def visit_Subscript_List(self, v: ast.List, s: Union[ast.Num, ast.Constant, ast.Index]):
+    def visit_Subscript_List(self, v: ast.List, s: Union[ast.Num, ast.Constant,
+        ast.Index]):
         """
         [t1, t2, t3...][1] => t2
 
         Only works if index is a number
         """
+        # Get the value out - this is due to supporting python 3.7-3.9
         n = _get_value_from_index(s)
         if n is None:
             return ast.Subscript(v, s, ast.Load())
+        assert isinstance(n, int), "Programming error: index is not an integer in list subscript"
         if n >= len(v.elts):
             raise FuncADLIndexError(
-                f"Attempt to access the {n}th element of a tuple"
-                f" only {len(v.elts)} values long."
+                f"Attempt to access the {n}th element of a list only"
+                f" {len(v.elts)} values long."
             )
 
         return v.elts[n]
