@@ -45,7 +45,7 @@ def as_ast(p_var: Any) -> ast.AST:
     return b.value
 
 
-def function_call(function_name: str, args: List[ast.AST]) -> ast.Call:
+def function_call(function_name: str, args: List[ast.AST]) ->ast.Call:
     """
     Generate a function call to `function_name` with a list of `args`.
 
@@ -53,7 +53,12 @@ def function_call(function_name: str, args: List[ast.AST]) -> ast.Call:
         function_name   String that is the function name
         args            List of ast's, each one is an argument.
     """
-    return ast.Call(ast.Name(function_name, ast.Load()), args, [])
+    """TODO: Implement this function"""
+    return ast.Call(
+        func=ast.Name(id=function_name, ctx=ast.Load()),
+        args=args,
+        keywords=[]
+    )
 
 
 def lambda_unwrap(lam: ast.AST) -> ast.Lambda:
