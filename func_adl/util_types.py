@@ -17,11 +17,11 @@ else:  # pragma: no cover
 
 
 def is_iterable(t: Type) -> bool:
-    "Is this type iterable?"
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
     return t is not Any
+    "Is this type iterable?"
 
 
 def _is_iterable_direct(t: Type) -> bool:
@@ -78,8 +78,6 @@ def unwrap_iterable(t: Type) -> Type:
 
     if t == Any:
         return Any  # type: ignore
-
-    a = get_args(t)
     assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
     return a[0]
 
@@ -185,7 +183,8 @@ def get_class_name(t: Type) -> str:
     return str(t)
 
 
-def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple[Type, Any]]:
+def get_method_and_class(class_object: Type, method_name: str) ->Optional[Tuple
+    [Type, Any]]:
     """Finds a method in the inheritance hierarchy of a class object, and returns the
     class object where the method is defined, and the method object. If there is no such
     method it returns None.
@@ -199,30 +198,17 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             Type: The class object where the method is defined
             Any: The method object
     """
-    # Safely handle crazy requests
-    if class_object is Any:
-        return None
-
-    # Check for templated classes
-    # TODO: Use inspect.getmro
-    if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
-
-    # Walk the resolution hierarchy to find the method
-    found_obj = None
-    found_method = None
-    for c in inspect.getmro(class_object):
-        m = getattr(c, method_name, None)
-        if found_method is None and m is None:
-            # We can't find the method!
-            return None
-        if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
-            if found_method == m:
-                found_obj = c
-            else:
-                return (found_obj, found_method)  # type: ignore
-
-    return (found_obj, found_method)  # type: ignore
+    # Check if the method exists in the current class
+    if method_name in class_object.__dict__:
+        method = class_object.__dict__[method_name]
+        if callable(method):
+            return (class_object, method)
+    
+    # Check all base classes recursively
+    for base in class_object.__bases__:
+        result = get_method_and_class(base, method_name)
+        if result is not None:
+            return result
+    
+    # Method not found in this class or any parent
+    return None

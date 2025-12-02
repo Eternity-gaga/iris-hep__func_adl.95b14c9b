@@ -336,9 +336,12 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         self._ignore_stack.pop()
         return v
 
-    def is_arg(self, a_name: str) -> bool:
-        "If the arg is on the stack, then return true"
-        return any([a == a_name for frames in self._ignore_stack for a in frames])
+    def is_arg(self, a_name: str) ->bool:
+        """If the arg is on the stack, then return true"""
+        for scope_args in self._ignore_stack:
+            if a_name in scope_args:
+                return True
+        return False
 
 
 def global_getclosurevars(f: Callable) -> inspect.ClosureVars:
@@ -641,14 +644,14 @@ def _parse_source_for_lambda(
 
         if len(good_lambdas) > 1:
             raise ValueError(
-                "Found multiple calls on same line"
-                + ("" if caller_name is None else f" for {caller_name}")
-                + " - split the calls across "
+                " - split the calls across "
                 """lines or change lambda argument names so they are different. For example change:
                     df.Select(lambda x: x + 1).Select(lambda x: x + 2)
                     to:
                     df.Select(lambda x: x + 1).Select(lambda y: y + 2)
                 """
+                + "Found multiple calls on same line"
+                + ("" if caller_name is None else f" for {caller_name}")
             )
 
         lda = good_lambdas[0]
