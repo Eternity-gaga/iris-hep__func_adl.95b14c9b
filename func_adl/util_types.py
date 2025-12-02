@@ -24,9 +24,27 @@ def is_iterable(t: Type) -> bool:
     return t is not Any
 
 
-def _is_iterable_direct(t: Type) -> bool:
-    "Is this type iterable?"
-    return getattr(t, "_name", None) == "Iterable" or getattr(t, "__name__", None) == "Iterable"
+def _is_iterable_direct(t: Type) ->bool:
+    """Is this type iterable?"""
+    """TODO: Implement this function"""
+    if t is Any:
+        return False
+        
+    origin = get_origin(t) or t
+    
+    # Check against built-in iterable types
+    if origin in (list, tuple, dict, set, frozenset):
+        return True
+        
+    # Check against typing iterable types
+    if hasattr(origin, '__name__'):
+        return origin.__name__ in {
+            'List', 'Tuple', 'Dict', 'Set', 'FrozenSet',
+            'Sequence', 'Iterable', 'AbstractSet', 'Mapping',
+            'MutableSequence', 'MutableSet', 'MutableMapping'
+        }
+        
+    return False
 
 
 def get_inherited(t: Type) -> Type:
@@ -43,10 +61,6 @@ def get_inherited(t: Type) -> Type:
     """
     if hasattr(t, "__orig_bases__"):
         base_classes = getattr(t, "__orig_bases__", None)
-    elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
-    else:
-        return Any  # type: ignore
 
     r = base_classes[0]  # type: ignore
 
@@ -69,19 +83,15 @@ def get_inherited(t: Type) -> Type:
     return r
 
 
-def unwrap_iterable(t: Type) -> Type:
-    "Unwrap an iterable type"
-    # Try to find an iterable in the history somehow
-
-    while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
-
-    if t == Any:
-        return Any  # type: ignore
-
-    a = get_args(t)
-    assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
-    return a[0]
+def unwrap_iterable(t: Type) ->Type:
+    """Unwrap an iterable type"""
+    if not is_iterable(t):
+        return t
+    
+    args = get_args(t)
+    if len(args) == 0:
+        return Any
+    return args[0]
 
 
 def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[str, TypeVar]:
@@ -103,10 +113,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
         return {}
 
     if at_class is not None and generic_type is not at_class:
-        try:
-            return build_type_dict_from_type(get_inherited(t), at_class)
-        except TypeError as e:
-            raise TypeError(f"Looked for generic parameters in {str(t)}") from e
+        pass
 
     for a in zip(generic_type.__parameters__, get_args(t)):
         d[a[0].__name__] = a[1]
@@ -129,10 +136,6 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         The resolved type (a copy leaving `t` untouched) if TypeVar's are filled in
         The type if no substitution is required.
     """
-    if isinstance(t, TypeVar):
-        if t.__name__ in parameters:
-            return parameters[t.__name__]
-        return None
 
     template_params = getattr(t, "__parameters__", None)
     if template_params is not None and (len(template_params) > 0):
@@ -174,8 +177,6 @@ def resolve_type_vars(
 def get_class_name(t: Type) -> str:
     "Return a name of a class (parameterized if this is a generic)"
     n = getattr(t, "_name", None)
-    if n is not None:
-        return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
 
     n = getattr(t, "__name__", None)
     if n is not None:
