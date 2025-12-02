@@ -55,9 +55,6 @@ def make_args_unique(a: ast.Lambda) -> ast.Lambda:
                 mapping = [(a.arg, arg_name()) for a in node.args.args]
                 self._seen_lambda = True
 
-            for old, new in mapping:
-                self._arg_stack.append((old, new))
-
             r = self.generic_visit(node)
             assert isinstance(r, ast.Lambda)
 
