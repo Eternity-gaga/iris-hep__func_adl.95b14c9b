@@ -336,9 +336,12 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         self._ignore_stack.pop()
         return v
 
-    def is_arg(self, a_name: str) -> bool:
-        "If the arg is on the stack, then return true"
-        return any([a == a_name for frames in self._ignore_stack for a in frames])
+    def is_arg(self, a_name: str) ->bool:
+        """If the arg is on the stack, then return true"""
+        for scope_args in self._ignore_stack:
+            if a_name in scope_args:
+                return True
+        return False
 
 
 def global_getclosurevars(f: Callable) -> inspect.ClosureVars:
