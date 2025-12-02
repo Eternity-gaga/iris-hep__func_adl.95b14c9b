@@ -804,8 +804,6 @@ def remap_by_types(
             t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.Call)
             if isinstance(t_node.func, ast.Attribute):
-                # Do we know the type of the value?
-                found_type = self.lookup_type(t_node.func.value)
                 if found_type is not None:
                     t_node = self.process_method_call(t_node, found_type)
             elif isinstance(t_node.func, ast.Name):
