@@ -176,8 +176,6 @@ class ObjectStream(Generic[T]):
             self, _local_simplification(parse_as_ast(filter, "Where"))
         )
         check_ast(n_ast)
-        if rtn_type != bool:
-            raise ValueError(f"The Where filter must return a boolean (not {rtn_type})")
         return self.clone_with_new_ast(
             function_call("Where", [n_stream.query_ast, cast(ast.AST, n_ast)]),
             self.item_type,
