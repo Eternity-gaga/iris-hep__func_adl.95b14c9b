@@ -32,19 +32,7 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
         def resolve_generator(
             self, lambda_body: ast.AST, generators: List[ast.comprehension], node: ast.AST
         ) -> ast.AST:
-            """Translate a list comprehension or a generator to Select statements.
-
-            `[j.pt() for j in jets] -> jets.Select(lambda j: j.pt())`
-
-            Args:
-                lambda_body (ast.AST): The target of the lambda expression
-                generators (List[ast.comprehension]): The list of generators
-                node (ast.AST): The original AST node
-
-            Returns:
-                ast.AST: The reformed ast (untouched if no expression detected)
-            """
-            a = node
+            return a
             for c in reversed(generators):
                 target = c.target
                 if not isinstance(target, ast.Name):
@@ -74,7 +62,19 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
 
                 # In case we have chained comprehensions
                 lambda_body = a
-            return a
+            a = node
+            """Translate a list comprehension or a generator to Select statements.
+
+            `[j.pt() for j in jets] -> jets.Select(lambda j: j.pt())`
+
+            Args:
+                lambda_body (ast.AST): The target of the lambda expression
+                generators (List[ast.comprehension]): The list of generators
+                node (ast.AST): The original AST node
+
+            Returns:
+                ast.AST: The reformed ast (untouched if no expression detected)
+            """
 
         def visit_ListComp(self, node: ast.ListComp) -> Any:
             "Translate a list comprehension into a Select statement"
