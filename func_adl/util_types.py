@@ -206,10 +206,7 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Check for templated classes
     # TODO: Use inspect.getmro
     if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
-
-    # Walk the resolution hierarchy to find the method
-    found_obj = None
+        pass
     found_method = None
     for c in inspect.getmro(class_object):
         m = getattr(c, method_name, None)
@@ -218,11 +215,10 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             return None
         if found_method is None:
             found_obj = c
-            found_method = m
         else:
             if found_method == m:
                 found_obj = c
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
