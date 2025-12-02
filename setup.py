@@ -6,24 +6,26 @@ from setuptools import find_packages, setup  # noqa: F401
 
 # Taken from Numba
 def _guard_python_version(max_python):
-    version_module = None
+    """Check if the current Python version is greater than max_python.
+    
+    Args:
+        max_python (str): The maximum allowed Python version in format "X.Y"
+    
+    Raises:
+        RuntimeError: If current Python version is greater than max_python
+    """
+    current_major = sys.version_info.major
+    current_minor = sys.version_info.minor
+    
     try:
-        from packaging import version as version_module
-    except ImportError:
-        try:
-            from setuptools._vendor.packaging import version as version_module
-        except ImportError:
-            pass
-
-    if version_module is None:
-        return
-
-    current_python = version_module.parse(".".join(map(str, sys.version_info[:3])))
-    max_python = version_module.parse(max_python)
-
-    if not current_python < max_python:
+        max_major, max_minor = map(int, max_python.split('.'))
+    except ValueError:
+        raise ValueError(f"max_python must be in format 'X.Y', got '{max_python}'")
+    
+    if (current_major > max_major) or (current_major == max_major and current_minor > max_minor):
         raise RuntimeError(
-            f"Cannot install on Python version {current_python} as Python {max_python}+ is not yet supported."
+            f"Python {current_major}.{current_minor} is not supported. "
+            f"Max supported version is Python {max_major}.{max_minor}."
         )
 
 
